@@ -1021,14 +1021,17 @@ function findExisting(rec) {
     const nm = rec.name.toLowerCase();
     return attendees.find(a => (rec.email && a.email) ? a.email === rec.email : a.name.toLowerCase() === nm);
 }
-let syncStamp = 0;
+let syncStamp = 0, cfgOrigin = "";
 function mergeRecord(rec, src) {
     const stampIt = a => { if (!a) return; if (src.id) { a.fromSheet = true; a.seen = syncStamp; } else a.upl = true; };
     const role = rec.roleHint || src.role || "Participant";
     const present = !!src.present || /new/i.test(role);
     let a = findExisting(rec);
     if (!a) {
-        if (attendees.length >= currentPlan().attendees) { syncDropped++; return; }          // plan attendee limit
+        if (attendees.length >= currentPlan().attendees) {                                  // plan attendee limit — first free the room taken by people who left the sheets
+            const i = attendees.findIndex(x => !(x.seen === syncStamp || x.manual || x.upl || x.synthetic || x.fromCloud));
+            if (i < 0) { syncDropped++; return; } attendees.splice(i, 1);
+        }
         attendees.push({ id: newId(), name: rec.name, email: rec.email, institute: rec.institute || "-", country: rec.country || "-", contact: rec.contact || "-", role, roles: [role], status: present ? PRESENT : PENDING, nameByRole: { [role]: rec.name }, ...(present ? { checkedAt: new Date().toISOString(), checkedVia: "sheet" } : {}) });
         stampIt(attendees[attendees.length - 1]); return;
     }
@@ -1138,7 +1141,7 @@ function updateStats() {
     const st = CATS.map(c => { const g = attendees.filter(c.test), p = g.filter(isPresent).length; return { ...c, total: g.length, present: p, pending: g.length - p }; });
     const totalIn = attendees.filter(isPresent).length;
     const rate = (attendees.length ? (totalIn / attendees.length * 100).toFixed(1) : "0") + "%";
-    $("fsCalculationLabel").innerHTML = `Total Present: <b>${totalIn} / ${attendees.length}</b> (ATTENDANCE RATE: <b>${rate}</b>)`;
+    $("fsCalculationLabel").innerHTML = `Total Present: <b>${totalIn} / ${attendees.length}</b> (ATTENDANCE RATE: <b>${rate}</b>)` + (LIVE ? `<div style="font-size:.62em;color:var(--gray);font-weight:400;margin-top:2px;">${eventConfig.sources.length} linked source${eventConfig.sources.length === 1 ? "" : "s"} (${cfgOrigin || "…"})${lastSync ? " · synced " + lastSync.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</div>` : "");
     $("sidebarStatsList").innerHTML = st.map(s => `<p><span>${s.side}:</span><span><b>${s.total}</b>${s.pending && s.total ? ` <span class="pend">(Pending: ${s.pending})</span>` : ""}</span></p>`).join("")
         + `<hr style="border:0;border-top:1px solid var(--line);margin:6px 0;"><p><span>Total Check-ins:</span><b style="color:var(--success)">${totalIn}</b></p>`;
     [myChart, fsChart].forEach(c => { if (!c) return; c.data.datasets[0].data = st.map(s => s.present); c.data.datasets[1].data = st.map(s => s.pending); c.update(); });
@@ -2121,6 +2124,25 @@ function exportXlsx() {
 async function fetchHostedProfile() {
     try { const r = await fetch("event-config.json", { cache: "no-store" }); if (!r.ok) return null; return await r.json(); } catch (_) { return null; }
 }
+/* A web page cannot list a folder, so it tries the usual file names next to index.html (CSV or XLSX) and adds those that exist */
+const NEARBY_FILES = [
+    { names: ["participants", "participant", "registration", "registrations", "pre-registration", "pre-reg", "prereg", "attendees"], role: "Participant", present: false },
+    { names: ["speakers", "speaker"], role: "Speaker", present: false },
+    { names: ["organisers", "organizers", "organiser", "organizer", "committee"], role: "Organiser", present: true },
+    { names: ["on-site", "onsite", "on-site-registration"], role: "Participant (New)", present: true },
+    { names: ["check-in", "checkin", "checked-in", "attendance"], role: "Participant", present: true },
+    { names: ["guests", "guest"], role: "Guest", present: false },
+    { names: ["students", "student"], role: "Student", present: false },
+    { names: ["staff"], role: "Staff", present: false },
+    { names: ["feedback", "evaluation"], role: "Feedback", present: false }];
+async function autoFindNearbyFiles() {
+    if (location.protocol === "file:") return [];
+    const probes = []; NEARBY_FILES.forEach(g => g.names.forEach(n => ["csv", "xlsx"].forEach(ext => probes.push({ g, file: `${n}.${ext}` }))));
+    const hits = await Promise.all(probes.map(async pr => { try { const res = await fetch(pr.file, { cache: "no-store" }); if (!res.ok || /text\/html/i.test(res.headers.get("content-type") || "")) return null; return pr; } catch (_) { return null; } }));
+    const out = [], used = new Set();
+    hits.filter(Boolean).forEach(h => { if (used.has(h.g)) return; used.add(h.g); out.push({ id: newId(), label: h.file.replace(/\.(csv|xlsx)$/i, "").replace(/^./, c => c.toUpperCase()), role: h.g.role, present: h.g.present, url: h.file }); });
+    return out;
+}
 window.onload = async () => {
     refreshFlowNote();
     if (PUBLIC) document.body.classList.add("public-mode");
@@ -2130,7 +2152,20 @@ window.onload = async () => {
     let cloud = null;
     if (window.cloudBoot) { try { cloud = await cloudBoot(); } catch (e) { console.error(e); } }
     if (cloud && cloud.halt) return;                       // sign-in gate / "event not found" screen is showing
-    eventConfig = normalizeConfig(cloud ? cloud.config : (local || await fetchHostedProfile() || {}));
+    /* Settings placed next to index.html (event-config.json) fill the Setup window automatically. Dashboard: applied whenever the file is new or changed
+       (your later edits stay until the file changes again). Live / public screens: the file wins, unless a dashboard in this same browser is open. */
+    let hosted = null, cfgSrc = cloud ? cloud.config : local;
+    if (!cloud) hosted = await fetchHostedProfile();
+    cfgOrigin = cloud ? "online event" : local ? "settings saved in this browser" : "no settings found";
+    if (hosted) {
+        const hh = cloudHash(JSON.stringify(hosted)), last = safeGet("cfg_file_hash", ""), view = PUBLIC || LIVE;
+        if (!local || (view ? liveStale() : hh !== last)) {
+            cfgSrc = hosted; cfgOrigin = "event-config.json next to this page";
+            if (!view) { safeSet("cfg_file_hash", hh); safeSet("prod_cms_config", hosted); toast("Settings loaded automatically from event-config.json.", "ok", 5000); }
+        }
+    }
+    eventConfig = normalizeConfig(cfgSrc || {});
+    if (!cloud && !PUBLIC && !LIVE && !eventConfig.sources.length) { const found = await autoFindNearbyFiles(); if (found.length) { eventConfig.sources = found; safeSet("prod_cms_config", eventConfig); cfgOrigin += " + data files found in this folder"; toast(`Found ${found.length} data file${found.length === 1 ? "" : "s"} in this folder and added ${found.length === 1 ? "it" : "them"} as data sources.`, "ok", 6000); } }
     attendees = PUBLIC ? [] : loadAttendees();
     initCharts(); filterRole("All"); updateStats(); applyBranding();
     await detectLocalAssets();
