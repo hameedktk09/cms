@@ -854,7 +854,9 @@ const templateCache = {}, templateInfo = {};
 let currentId = null, currentFilter = "All", currentQr = null, currentQrImage = "", currentQrUrl = "", currentQrKey = "";
 let qrExpiryInterval, autoSyncTimer, idleTimer, animId, scrollPos = 0, myChart, fsChart, activeFlowSource = "", syncing = false, lastSync = null;
 
-function persist() { if (!PUBLIC && !LIVE) safeSet("prod_cms_attendees", attendees); }
+function persist() { if (!PUBLIC && !LIVE) { safeSet("prod_cms_attendees", attendees); try { localStorage.setItem(NS + "dash_hb", String(Date.now())); } catch (_) {} } }
+/* the live screen normally mirrors an open dashboard tab; if no dashboard has saved anything for 90 s it syncs the sheets itself */
+function liveStale() { try { return Date.now() - (+localStorage.getItem(NS + "dash_hb") || 0) > 90000; } catch (_) { return true; } }
 function loadAttendees() {
     return (safeGet("prod_cms_attendees", []) || []).map(a => {
         a.id = a.id || newId(); a.roles = Array.isArray(a.roles) && a.roles.length ? a.roles : [a.role || "Participant"]; a.role = a.role || a.roles[0]; return a;
@@ -935,7 +937,7 @@ function updateBadge(forced) {
 }
 function setupAutoSync() {
     clearInterval(autoSyncTimer);
-    const want = parseInt(eventConfig.autoSyncSec, 10) || 0, sec = want ? Math.max(want, currentPlan().minRefresh) : 0;
+    const want = (parseInt(eventConfig.autoSyncSec, 10) || 0) || (LIVE && liveStandalone ? 60 : 0), sec = want ? Math.max(want, currentPlan().minRefresh) : 0;
     if (!PUBLIC && (!LIVE || liveStandalone) && sec >= 10) autoSyncTimer = setInterval(() => { if (!document.hidden) syncAllSources(true); }, sec * 1000);
 }
 
@@ -1076,7 +1078,7 @@ async function syncAllSources(silent = false) {
     }
     lastSync = new Date(); syncing = false;
     // drop people who came from a sheet but are no longer in any linked sheet (link changed/removed, row deleted, source over the plan limit); only after a clean sync, never manual marks or uploads
-    if (ok && !fail) { const before = attendees.length; attendees = attendees.filter(a => !a.fromSheet || a.seen === syncStamp || a.manual || a.upl || a.synthetic); if (attendees.length !== before) clearSelection && clearSelection(); }
+    if (ok && !fail) { const before = attendees.length; attendees = attendees.filter(a => a.seen === syncStamp || a.manual || a.upl || a.synthetic || a.fromCloud); if (attendees.length !== before) clearSelection && clearSelection(); }
     if (syncDropped && !silent) toast(`${syncDropped} registration(s) were not loaded: your plan allows ${currentPlan().attendees} attendees. Upgrade to see everyone.`, "err", 9000);
     window.cloudApply && cloudApply(); persist(); refreshUI();
     if (!ok && fail) updateBadge("err");
@@ -2133,9 +2135,11 @@ window.onload = async () => {
     initCharts(); filterRole("All"); updateStats(); applyBranding();
     await detectLocalAssets();
     if (LIVE) {
-        liveStandalone = !attendees.length; $("statsOverlay").style.display = "flex"; showFullscreenStats();
+        liveStandalone = !attendees.length || liveStale(); $("statsOverlay").style.display = "flex"; showFullscreenStats();
         window.addEventListener("storage", liveStorage);
-        if (liveStandalone) { await syncAllSources(true); } setupAutoSync(); updateStats(); return;
+        if (liveStandalone) { await syncAllSources(true); } setupAutoSync(); updateStats();
+        setInterval(() => { const st = liveStale(); if (st && !liveStandalone) { liveStandalone = true; syncAllSources(true); setupAutoSync(); } else if (!st && liveStandalone && attendees.length) { liveStandalone = false; setupAutoSync(); attendees = loadAttendees(); updateStats(); } }, 30000);
+        return;
     }
     if (PUBLIC) { switchView("certs"); await syncAllSources(true); await applyAttendanceFile(); refreshCertCounts(); return; }
     if (!local && !eventConfig.sources.length && !eventConfig.eventTitle && typeof CLOUD !== "undefined" && CLOUD.isOwner && !EVENT_ID) { openOwnerConsole(); return; }   // signed-in owner: go straight to the console
