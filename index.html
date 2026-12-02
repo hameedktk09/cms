@@ -260,7 +260,13 @@ footer a, footer strong { color: #155dfc; font-weight: 700; text-decoration: non
 #statsOverlay .btn-pd { position: fixed; top: 20px; right: calc(3vw + 130px); padding: 10px 18px; background: var(--primary); color: #fff; border: none; cursor: pointer; z-index: 10000; border-radius: 7px; font-weight: 700; }
 /* ---------- PUBLIC DISPLAY: ?mode=live ---------- */
 body.live-mode .app-shell, body.live-mode #toasts { display: none !important; }
-body.live-mode #statsOverlay .close-flow, body.live-mode #statsOverlay .btn-pd { display: none !important; }
+body.live-mode #statsOverlay .btn-pd:not(#fbToggle) { display: none !important; }      /* the audience screen keeps "Show feedback QR + pie" and "✖ Close (Esc)" */
+body.live-mode #statsOverlay #fbToggle { right: calc(3vw + 130px) !important; }
+#liveGate { position: fixed; top: 14px; left: 14px; z-index: 10050; background: #fff; border-radius: 12px; padding: 14px; width: 250px; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-family: inherit; }
+#liveGate .lg-t { font-weight: 800; color: var(--primary); margin-bottom: 8px; } #liveGate input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+#liveGate button { width: 100%; margin-top: 8px; padding: 10px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; } #lgMsg { color: #dc2626; font-size: 12.5px; margin-top: 6px; min-height: 16px; }
+body.live-mode:has(#liveGate) { background: linear-gradient(135deg, var(--bg1, #1e3a8a), var(--bg2, #2563eb)); min-height: 100vh; }
+#liveReopen { display: none; position: fixed; top: 14px; right: 3vw; z-index: 10001; padding: 10px 18px; border: none; border-radius: 7px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
 .fb-wrap { display: none; gap: 2vw; flex: 1; min-height: 0; align-items: stretch; } .fb-pie, .fb-qr { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .fb-qr { align-items: center; justify-content: center; text-align: center; } .fb-h { font-weight: 800; color: var(--primary); font-size: clamp(1rem, 1.5vw, 1.7rem); margin-bottom: 6px; } .fb-text { font-size: clamp(.9rem, 1.3vw, 1.5rem); color: #334155; margin-top: 6px; font-weight: 600; } #fbQr canvas { max-width: 100%; height: auto !important; }
 @media (max-width: 1000px) { .fb-wrap { flex-direction: column; } }
@@ -331,6 +337,7 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
 </div>
 
 <!-- FULLSCREEN ANALYTICS OVERLAY -->
+<button id="liveReopen" onclick="showFullscreenStats();this.style.display='none'">📺 Show live display</button>
 <div id="statsOverlay">
     <button class="btn-pd" onclick="openPublicDisplay()" title="Opens a read-only screen for the audience">📺 Public display ↗</button>
     <button class="btn-pd" id="fbToggle" style="right: calc(3vw + 330px); background:#7209b7;" onclick="toggleFeedbackScreen()">📝 Show feedback QR + pie</button>
@@ -684,6 +691,10 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
                 <div class="field-row"><label>✅ Check-in form <span style="text-transform:none; font-weight:500;">(optional — blank = use the pre-registration form)</span></label><input type="url" id="cfgFormCheckin" placeholder="https://forms.gle/…"></div>
                 <div class="field-row"><label>On-site (walk-in) registration form</label><input type="url" id="cfgFormOnSite" placeholder="https://forms.gle/…"></div>
                 <div class="field-row"><label>💬 Feedback form</label><input type="url" id="cfgFormFeedback" placeholder="https://forms.gle/…"></div>
+                <div class="field-row"><label>🔐 Public display pass key (optional)</label>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;"><input type="text" id="cfgLiveKey" placeholder="e.g. 482915ab — at least 4 digits + 1 letter or symbol" autocomplete="off" style="flex:1; min-width:150px;">
+                        <button class="btn btn-mini" type="button" onclick="liveKeyGen()">🎲 Generate</button><button class="btn btn-mini btn-success" type="button" onclick="liveKeySet()">Set key</button><button class="btn btn-mini" type="button" onclick="liveKeyCopy()">📋 Copy link + key</button><button class="btn btn-mini btn-danger" type="button" onclick="liveKeyClear()">Remove</button></div>
+                    <div class="hint" id="liveKeyMsg" style="margin-top:3px;"></div></div>
                 <div class="field-row"><label>⏰ Show the feedback QR + pie on the live screen from (optional)</label><input type="datetime-local" id="cfgFeedbackAt"><div class="hint" style="margin-top:3px;">Leave empty to switch it on yourself with the “📝 Show feedback QR + pie” button on the live screen. The pie counts people who answered the feedback sheet (add it as a data source with role <b>Feedback</b>).</div></div>
                 <div class="field-row"><label>Program-flow PDF — upload or URL</label>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;"><input type="text" id="cfgFlowPdf" placeholder="PDF URL (optional) — or upload a file" style="flex:1; min-width:150px;">
@@ -1157,7 +1168,8 @@ let fbPie = null, fbQrKey = "";
 function feedbackActive() { const c = eventConfig; if (c.feedbackOn) return true; const t = c.feedbackAt ? new Date(c.feedbackAt).getTime() : NaN; return !isNaN(t) && Date.now() >= t; }
 function toggleFeedbackScreen() {
     if (feedbackActive()) { eventConfig.feedbackOn = false; eventConfig.feedbackAt = ""; if ($("cfgFeedbackAt")) $("cfgFeedbackAt").value = ""; } else eventConfig.feedbackOn = true;
-    safeSet("prod_cms_config", eventConfig); renderFeedbackPanel();
+    if (!LIVE) safeSet("prod_cms_config", eventConfig);          // an audience screen only changes its own view, never the organiser's saved settings
+    renderFeedbackPanel();
 }
 function renderFeedbackPanel() {
     const w = $("fbWrap"); if (!w) return; const on = feedbackActive();
@@ -1461,7 +1473,7 @@ async function refreshUploadNotes() {
     }
 }
 function openSettingsModal() {
-    refreshFlowNote(); $("flowExtract").innerHTML = "";
+    refreshFlowNote(); $("flowExtract").innerHTML = ""; liveKeyFill();
     const c = eventConfig, set = (id, v) => $(id).value = v == null ? "" : v;
     set("cfgOrgSector", c.orgSector); set("cfgEventType", c.eventType); set("cfgEventTitle", c.eventTitle); set("cfgEventDate", c.eventDate); set("cfgVenue", c.venue); set("cfgUniName", c.uniName); set("cfgUniUrl", c.uniUrl); set("cfgUniAddress", c.uniAddress); set("cfgUniDept", c.uniDept); set("cfgCopyrightBy", c.copyrightBy);
     set("cfgLogo1", c.logo1); set("cfgLogo2", c.logo2); set("cfgPrimaryColor", c.primaryColor); set("cfgAccentColor", c.accentColor); set("cfgSecondaryColor", c.secondaryColor || "#7209b7"); set("cfgAdminEmail", c.adminEmail);
@@ -1829,7 +1841,7 @@ function liveStorage(e) {
     if (e.key === NS + "prod_cms_attendees" && !liveStandalone) { attendees = loadAttendees(); updateStats(); }
     if (e.key === NS + "prod_cms_config" && !window.CLOUD_EVENT) { const c = safeGet("prod_cms_config", null); if (c) { eventConfig = normalizeConfig(c); planMemo = null; applyBranding(); updateStats(); } }
 }
-function closeStats() { $("statsOverlay").style.display = "none"; }
+function closeStats() { $("statsOverlay").style.display = "none"; if (LIVE) $("liveReopen").style.display = "block"; }
 let flowRun = 0, flowPauseUntil = 0, flowPlaying = true, flowSpeedIdx = 1, flowPos = 0;
 const FLOW_SPEEDS = [[28, "Slow"], [55, "Medium"], [95, "Fast"], [150, "Faster"]];
 function flowUi() { $("flowPlayBtn").textContent = flowPlaying ? "⏸" : "▶"; $("flowSpeedLbl").textContent = FLOW_SPEEDS[flowSpeedIdx][1]; }
@@ -1894,7 +1906,7 @@ function resetIdle() {
     idleTimer = setTimeout(() => { if (!anyOverlayOpen()) startFlow(true); }, m * 60000);
 }
 ["mousemove", "keydown", "click", "touchstart"].forEach(ev => document.addEventListener(ev, () => { if ($("flowOverlay").style.display !== "block") resetIdle(); }, { passive: true }));
-document.addEventListener("keydown", e => { if (LIVE) return; if (e.key === " " && $("flowOverlay").style.display === "block" && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { e.preventDefault(); flowToggle(); return; } if (e.key === "Escape") { stopFlow(); closeStats(); closeModal(); closeSettingsModal(); closeReports(); closePlans(); } });
+document.addEventListener("keydown", e => { if (LIVE) { if (e.key === "Escape" && $("statsOverlay").style.display !== "none") closeStats(); return; } if (e.key === " " && $("flowOverlay").style.display === "block" && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { e.preventDefault(); flowToggle(); return; } if (e.key === "Escape") { stopFlow(); closeStats(); closeModal(); closeSettingsModal(); closeReports(); closePlans(); } });
 
 
 /* ============================ LICENCE & PLANS ============================ */
@@ -2124,6 +2136,58 @@ function exportXlsx() {
 async function fetchHostedProfile() {
     try { const r = await fetch("event-config.json", { cache: "no-store" }); if (!r.ok) return null; return await r.json(); } catch (_) { return null; }
 }
+/* ====================== public display pass key ====================== */
+function sha256(str) {                                                  // small SHA-256 (works on http/file too, where crypto.subtle is missing)
+    const K = [], H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]; let p = 2, n = 0;
+    while (n < 64) { let ok = true; for (let i = 2; i * i <= p; i++) if (p % i === 0) { ok = false; break; } if (ok) { K[n++] = (Math.cbrt(p) % 1 * 4294967296) | 0; } p++; }
+    const b = unescape(encodeURIComponent(str)), w = []; let l = b.length * 8;
+    const bytes = []; for (let i = 0; i < b.length; i++) bytes.push(b.charCodeAt(i)); bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+    for (let o = 0; o < bytes.length; o += 64) {
+        for (let i = 0; i < 16; i++) w[i] = (bytes[o + i * 4] << 24) | (bytes[o + i * 4 + 1] << 16) | (bytes[o + i * 4 + 2] << 8) | bytes[o + i * 4 + 3];
+        for (let i = 16; i < 64; i++) { const a = w[i - 15], c = w[i - 2]; w[i] = (w[i - 16] + (((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3)) + w[i - 7] + (((c >>> 17) | (c << 15)) ^ ((c >>> 19) | (c << 13)) ^ (c >>> 10))) | 0; }
+        let [a, b2, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) { const t1 = (h + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b2) ^ (a & c) ^ (b2 & c))) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b2; b2 = a; a = (t1 + t2) | 0; }
+        [a, b2, c, d, e, f, g, h].forEach((v, i) => H[i] = (H[i] + v) | 0);
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const liveKeyOk = k => /^(?=(?:.*\d){4,})(?=.*\D).{5,40}$/.test(k);        // at least 4 digits and at least 1 other character
+const liveKeyHash = (k, salt) => sha256("live|" + salt + "|" + k);
+function liveKeyGen() {
+    const d = () => Math.floor(Math.random() * 10), L = "ABCDEFGHJKLMNPQRSTUVWXYZ", ch = () => L[Math.floor(Math.random() * L.length)];
+    $("cfgLiveKey").value = `${d()}${d()}${d()}${d()}${d()}${d()}${ch()}${ch()}`; $("liveKeyMsg").innerHTML = "Press <b>Set key</b> to activate it.";
+}
+function liveKeySet() {
+    const k = $("cfgLiveKey").value.trim(), m = $("liveKeyMsg");
+    if (!liveKeyOk(k)) return m.innerHTML = '<span class="bad">The pass key needs at least 4 digits and at least 1 letter or symbol (up to 40 characters).</span>';
+    const salt = newId() + newId(); eventConfig.liveKeySalt = salt; eventConfig.liveKeyHash = liveKeyHash(k, salt);
+    try { localStorage.setItem(NS + "live_key_plain", k); localStorage.setItem(NS + "live_ok", eventConfig.liveKeyHash); } catch (_) {}
+    safeSet("prod_cms_config", eventConfig); m.innerHTML = '<span class="ok">✓ Pass key active. Only people with the link AND this key can open the public display. Re-export event-config.json if you host the settings file yourself.</span>';
+}
+function liveKeyClear() {
+    if (!eventConfig.liveKeyHash || !confirm("Remove the pass key? Anyone with the link will be able to open the public display.")) return;
+    eventConfig.liveKeyHash = ""; eventConfig.liveKeySalt = ""; try { localStorage.removeItem(NS + "live_key_plain"); } catch (_) {} safeSet("prod_cms_config", eventConfig); $("cfgLiveKey").value = ""; $("liveKeyMsg").textContent = "Pass key removed — the public display is open to anyone with the link.";
+}
+function liveKeyCopy() {
+    const k = $("cfgLiveKey").value.trim(); if (!liveKeyOk(k)) return $("liveKeyMsg").innerHTML = '<span class="bad">Set a pass key first.</span>';
+    const t = `Live display: ${publicDisplayUrl()}\nPass key: ${k}`; navigator.clipboard.writeText(t).then(() => toast("Link and pass key copied.", "ok", 3000), () => prompt("Copy:", t));
+}
+function liveKeyFill() { try { $("cfgLiveKey").value = eventConfig.liveKeyHash ? (localStorage.getItem(NS + "live_key_plain") || "") : ""; $("liveKeyMsg").textContent = eventConfig.liveKeyHash ? "A pass key is active." + ($("cfgLiveKey").value ? "" : " (Set a new one to see/copy it here.)") : "No pass key — anyone with the link can open the public display."; } catch (_) {} }
+/* the audience screen: box at the top-left, nothing is shown or loaded until the key is right */
+function liveGate() {
+    const h = eventConfig.liveKeyHash; if (!h) return Promise.resolve();
+    try { if (localStorage.getItem(NS + "live_ok") === h) return Promise.resolve(); } catch (_) {}
+    return new Promise(res => {
+        const bx = document.createElement("div"); bx.id = "liveGate";
+        bx.innerHTML = `<div class="lg-t">🔐 Live display</div><input id="lgKey" type="password" placeholder="Pass key" autocomplete="off"><button id="lgGo">Open</button><div id="lgMsg"></div>`;
+        document.body.appendChild(bx); let bad = 0, lock = 0;
+        const go = () => { if (Date.now() < lock) return $("lgMsg").textContent = "Too many tries — wait a moment."; const k = $("lgKey").value.trim();
+            if (liveKeyHash(k, eventConfig.liveKeySalt) === h) { try { localStorage.setItem(NS + "live_ok", h); } catch (_) {} bx.remove(); res(); }
+            else { bad++; $("lgMsg").textContent = "Wrong pass key."; if (bad >= 5) { lock = Date.now() + 30000; bad = 0; } $("lgKey").select(); } };
+        $("lgGo").onclick = go; $("lgKey").onkeydown = e => { if (e.key === "Enter") go(); }; $("lgKey").focus();
+    });
+}
 /* A web page cannot list a folder, so it tries the usual file names next to index.html (CSV or XLSX) and adds those that exist */
 const NEARBY_FILES = [
     { names: ["participants", "participant", "registration", "registrations", "pre-registration", "pre-reg", "prereg", "attendees"], role: "Participant", present: false },
@@ -2170,6 +2234,7 @@ window.onload = async () => {
     initCharts(); filterRole("All"); updateStats(); applyBranding();
     await detectLocalAssets();
     if (LIVE) {
+        await liveGate();
         liveStandalone = !attendees.length || liveStale(); $("statsOverlay").style.display = "flex"; showFullscreenStats();
         window.addEventListener("storage", liveStorage);
         if (liveStandalone) { await syncAllSources(true); } setupAutoSync(); updateStats();
