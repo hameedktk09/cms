@@ -266,7 +266,7 @@ body.live-mode #statsOverlay #fbToggle { right: calc(3vw + 130px) !important; }
 #liveGate .lg-t { font-weight: 800; color: var(--primary); margin-bottom: 8px; } #liveGate input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
 #liveGate button { width: 100%; margin-top: 8px; padding: 10px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; } #lgMsg { color: #dc2626; font-size: 12.5px; margin-top: 6px; min-height: 16px; }
 body.live-mode:has(#liveGate) { background: linear-gradient(135deg, var(--bg1, #1e3a8a), var(--bg2, #2563eb)); min-height: 100vh; }
-.fs-footer { text-align: center; margin-top: 1.2vh; padding-top: 1vh; border-top: 1px solid var(--line); color: var(--primary); font-weight: 700; font-size: clamp(.85rem, 1.25vw, 1.4rem); } .fs-footer:empty { display: none; }
+.fs-footer { text-align: center; margin-top: 1.2vh; padding-top: 1vh; border-top: 1px solid var(--line); color: var(--primary); font-weight: 700; font-size: clamp(.85rem, 1.25vw, 1.4rem); } .fs-footer:empty { display: none; } .fs-copy { text-align: center; color: var(--gray); font-size: clamp(.7rem, .95vw, 1.05rem); margin-top: .6vh; } .fs-copy a { color: inherit; }
 #liveReopen { display: none; position: fixed; top: 14px; right: 3vw; z-index: 10001; padding: 10px 18px; border: none; border-radius: 7px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
 .fb-wrap { display: none; gap: 2vw; flex: 1; min-height: 0; align-items: stretch; } .fb-pie, .fb-qr { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .fb-qr { align-items: center; justify-content: center; text-align: center; } .fb-h { font-weight: 800; color: var(--primary); font-size: clamp(1rem, 1.5vw, 1.7rem); margin-bottom: 6px; } .fb-text { font-size: clamp(.9rem, 1.3vw, 1.5rem); color: #334155; margin-top: 6px; font-weight: 600; } #fbQr canvas { max-width: 100%; height: auto !important; }
@@ -368,6 +368,7 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
             <div><span class="fs-val" id="fsOrgStat" style="color:var(--gray)">0</span><span class="fs-label">Organisers</span></div>
         </div>
         <div id="fsFooter" class="fs-footer"></div>
+        <div id="fsCopy" class="fs-copy"></div>
     </div>
 </div>
 
@@ -904,12 +905,12 @@ function applyBranding() {
     root.setProperty("--bg2", `hsl(${Math.round((h + 8) % 360)}, ${Math.round(Math.min(sat + 10, 90))}%, 50%)`);
 
     const hasTitle = !!c.eventTitle, hasUni = !!c.uniName;
-    document.title = hasTitle ? `${c.eventTitle} — ${PUBLIC ? "E-Certificates" : "EMS"}` : "Event Management System — Live Event Analytics, QR Check-in & E-Certificates";
+    document.title = hasTitle ? (PUBLIC ? `${c.eventTitle} — E-Certificates` : c.eventTitle) : "Event Management System — Live Event Analytics, QR Check-in & E-Certificates";
     const typeLabel = ({ SYMPOSIUM: "Symposium", CONFERENCE: "Conference", SEMINAR: "Seminar", COLLOQUIUM: "Colloquium", WORKSHOP: "Workshop", SUMMIT: "Summit" })[c.eventType] || c.eventType;
     const dt = c.eventDate && !isNaN(new Date(c.eventDate)) ? new Date(c.eventDate + "T00:00:00") : null, bits = [typeLabel];
     if (dt) bits.push(fmtDate(dt)); if (c.venue) bits.push(c.venue); if (!dt && !c.venue) bits.push("Academic Gathering");
     $("hdrEventType").textContent = bits.join(" · ") + (dt && dt.toDateString() === new Date().toDateString() ? " · LIVE TODAY" : "");
-    $("hdrTitle").textContent = hasTitle ? (PUBLIC ? c.eventTitle : `${c.eventTitle} — EMS`) : "EVENT MANAGEMENT SYSTEM";
+    $("hdrTitle").textContent = hasTitle ? c.eventTitle : "EVENT MANAGEMENT SYSTEM";
     $("hdrSubtitle").textContent = hasUni ? `${c.uniName} · ${PUBLIC ? "E-Certificate Portal" : "Management & E-Certificate System"}` : "Management & E-Certificate System";
     $("fsEventHeading").textContent = `Live ${typeLabel || "Event"} Analytics`;
     $("fsSub").textContent = [c.eventTitle, c.uniName, bits.slice(1).join(" · ")].filter(Boolean).join(" · ");
@@ -932,6 +933,7 @@ function applyBranding() {
     if (c.uniAddress) f += (hasUni ? " : " : "") + esc(c.uniAddress) + dot(c.uniAddress);
     if (c.uniDept) f += (f ? " " : "") + blue(c.uniDept) + dot(c.uniDept);
     const holder = c.copyrightBy ? blue(c.copyrightBy) : (c.adminEmail ? `<a href="mailto:${esc(c.adminEmail)}">${esc(c.adminEmail)}</a>` : "");
+    { const fc = $("fsCopy"); if (fc) fc.innerHTML = f || holder ? `${f}${f ? " " : ""}Copyright © ${holder ? holder + " " : ""}${year}.` : ""; }
     $("dynamicFooter").innerHTML = f || holder ? `${f}${f ? " " : ""}Copyright © ${holder ? holder + " " : ""}${year}.` : `Universal Academic & Institutional Event Management System © ${year}`;
 
     renderMainQr(); setupAutoSync(); updateBadge(); resetIdle(); renderPlanUI();
@@ -953,7 +955,8 @@ function updateBadge(forced) {
 }
 function setupAutoSync() {
     clearInterval(autoSyncTimer);
-    const want = (parseInt(eventConfig.autoSyncSec, 10) || 0) || (LIVE && liveStandalone ? 60 : 0), sec = want ? Math.max(want, currentPlan().minRefresh) : 0;
+    const want = (parseInt(eventConfig.autoSyncSec, 10) || 0) || (LIVE && liveStandalone ? Math.max(10, currentPlan().minRefresh) : 0), sec = want ? Math.max(want, currentPlan().minRefresh) : 0;
+    syncEvery = (!PUBLIC && (!LIVE || liveStandalone) && sec >= 10) ? sec : 0;
     if (!PUBLIC && (!LIVE || liveStandalone) && sec >= 10) autoSyncTimer = setInterval(() => { if (!document.hidden) syncAllSources(true); }, sec * 1000);
 }
 
@@ -1037,7 +1040,7 @@ function findExisting(rec) {
     const nm = rec.name.toLowerCase();
     return attendees.find(a => (rec.email && a.email) ? a.email === rec.email : a.name.toLowerCase() === nm);
 }
-let syncStamp = 0, cfgOrigin = "";
+let syncStamp = 0, cfgOrigin = "", syncEvery = 0;
 function mergeRecord(rec, src) {
     const stampIt = a => { if (!a) return; if (src.id) { a.fromSheet = true; a.seen = syncStamp; } else a.upl = true; };
     const role = (src.role && src.role !== "Participant") ? src.role : (rec.roleHint || src.role || "Participant");     // the role you chose for a source wins; a Role/Category column only refines a generic "Participant" list
@@ -1090,13 +1093,18 @@ async function syncAllSources(silent = false) {
     if (syncing) return; syncing = true; updateBadge("sync");
     let ok = 0, fail = 0, total = 0; const failures = [];
     syncDropped = 0; syncStamp = Date.now(); const srcCap = currentPlan().sources; let si = 0;
+    const todo = [];
     for (const src of eventConfig.sources) {
         if (++si > srcCap) { sourceState[src.id] = { state: "skip", msg: `Saved ✓ — your ${currentPlan().name} plan shows ${srcCap} data source${srcCap === 1 ? "" : "s"} on the dashboard. Upgrade to show this one too.` }; continue; }
         if (!src.url && !(src.fallback && src.fallback.length)) { sourceState[src.id] = { state: "skip", msg: "No URL set" }; continue; }
+        todo.push(src);
+    }
+    await Promise.all(todo.map(async src => {                                  // all sources load at the same time, and the screen fills in as each one arrives
         src._ids = new Set(); src._dups = 0; src._capped = 0;
         const r = await loadSource(src); if (r.state === "ok") { r.dups = src._dups; r.capped = src._capped; } sourceState[src.id] = r;
         if (r.state === "ok") { ok++; if (!r.feedback) total += r.n; } else { fail++; failures.push(`• ${src.label || "Source"}: ${r.msg}`); }
-    }
+        if (LIVE && r.state === "ok") { try { updateStats(); } catch (_) {} }
+    }));
     lastSync = new Date(); syncing = false;
     // drop people who came from a sheet but are no longer in any linked sheet (link changed/removed, row deleted, source over the plan limit); only after a clean sync, never manual marks or uploads
     if (ok && !fail) { const before = attendees.length; attendees = attendees.filter(a => a.seen === syncStamp || a.manual || a.upl || a.synthetic || a.fromCloud); if (attendees.length !== before) clearSelection && clearSelection(); }
@@ -1161,7 +1169,7 @@ function updateStats() {
     const st = CATS.map(c => { const g = attendees.filter(c.test), p = g.filter(isPresent).length; return { ...c, total: g.length, present: p, pending: g.length - p }; });
     const totalIn = attendees.filter(isPresent).length;
     const rate = (attendees.length ? (totalIn / attendees.length * 100).toFixed(1) : "0") + "%";
-    $("fsCalculationLabel").innerHTML = `Total Present: <b>${totalIn} / ${attendees.length}</b> (ATTENDANCE RATE: <b>${rate}</b>)` + (LIVE ? `<div style="font-size:.62em;color:var(--gray);font-weight:400;margin-top:2px;">${eventConfig.sources.length ? eventConfig.sources.length + " linked source" + (eventConfig.sources.length === 1 ? "" : "s") + " (" + (cfgOrigin || "…") + ")" : "<b style=\"color:#dc2626\">No data settings found on this device — ask the organiser for the full live link (📺 Public display in the dashboard) or upload event-config.json next to this page.</b>"}${lastSync ? " · synced " + lastSync.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</div>` : "");
+    $("fsCalculationLabel").innerHTML = `Total Present: <b>${totalIn} / ${attendees.length}</b> (ATTENDANCE RATE: <b>${rate}</b>)` + (LIVE ? `<div style="font-size:.62em;color:var(--gray);font-weight:400;margin-top:2px;">${eventConfig.sources.length ? eventConfig.sources.length + " linked source" + (eventConfig.sources.length === 1 ? "" : "s") + " (" + (cfgOrigin || "…") + ")" : "<b style=\"color:#dc2626\">No data settings found on this device — ask the organiser for the full live link (📺 Public display in the dashboard) or upload event-config.json next to this page.</b>"}${syncing ? " · ⏳ updating…" : lastSync ? " · synced " + lastSync.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + (syncEvery ? ` · refreshes every ${syncEvery}s` : "") : ""}</div>` : "");
     $("sidebarStatsList").innerHTML = st.map(s => `<p><span>${s.side}:</span><span><b>${s.total}</b>${s.pending && s.total ? ` <span class="pend">(Pending: ${s.pending})</span>` : ""}</span></p>`).join("")
         + `<hr style="border:0;border-top:1px solid var(--line);margin:6px 0;"><p><span>Total Check-ins:</span><b style="color:var(--success)">${totalIn}</b></p>`;
     [myChart, fsChart].forEach(c => { if (!c) return; c.data.datasets[0].data = st.map(s => s.present); c.data.datasets[1].data = st.map(s => s.pending); c.update(); });
@@ -1845,7 +1853,7 @@ function toggleFullScreen() { if (!document.fullscreenElement) document.document
 function showFullscreenStats() { $("statsOverlay").style.display = "flex"; updateStats(); if (fsChart) fsChart.resize(); if (tlChart) tlChart.resize(); }
 /* the link carries the display settings too (sources, title, colours, pass-key hash), so a laptop that has never seen your Setup still shows real data, even without event-config.json */
 function liveLinkCfg() {
-    const c = eventConfig, o = {}; ["eventTitle", "eventDate", "venue", "uniName", "orgSector", "eventType", "primaryColor", "accentColor", "secondaryColor", "autoSyncSec", "formFeedback", "feedbackOn", "feedbackAt", "liveFooter", "license", "liveKeyHash", "liveKeySalt", "logo1", "logo2"].forEach(k => { const v = c[k]; if (v === "" || v == null || (typeof v === "string" && v.length > 300)) return; o[k] = v; });
+    const c = eventConfig, o = {}; ["eventTitle", "eventDate", "venue", "uniName", "orgSector", "eventType", "primaryColor", "accentColor", "secondaryColor", "autoSyncSec", "formFeedback", "feedbackOn", "feedbackAt", "liveFooter", "uniUrl", "uniAddress", "uniDept", "copyrightBy", "adminEmail", "license", "liveKeyHash", "liveKeySalt", "logo1", "logo2"].forEach(k => { const v = c[k]; if (v === "" || v == null || (typeof v === "string" && v.length > 300)) return; o[k] = v; });
     o.sources = (c.sources || []).filter(x => x.url && !/^(blob|data):/i.test(x.url)).map(x => ({ id: x.id, label: x.label, role: x.role, present: !!x.present, url: x.url }));
     return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
