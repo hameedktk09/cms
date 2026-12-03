@@ -1,5 +1,5 @@
-Timestamp,Email address,Registered as,Title,Full Name,Institute/Organization,Country/State,Contact Number
-20/11/2026,hrk@asu.edu.om,Register as a Speaker,Prof,Dr.,Faisal Said Al-Maamari,Sultan Qaboos University,Muscat,Oman,
-21/11/2026,sak@asu.edu.om,Register as a Speaker,Prof,Dr.,Abdullah Khamis Ali Ambusaidi,A'Sharqiyah University,Ibra,Oman,
-22/11/2026,ast@asu.edu.om,Register as a Speaker,Prof,Dr.,Christopher John Hill,Hamad Bin Khalifa University,Doha,Qatar,
-23/11/2026,mrr@up.edu.ph,Register as a Speaker,Prof,Dr. Dudley Reynolds,Carnegie Mellon University,Doha,Qatar,
+Timestamp,Email address,Registered as,Title,Full Name,Institute/Organization,Country/State,Contact Number:
+,faisal.almaamari@example.com,Register as an Speaker,Dr.,Faisal Said Al-Maamari,Sultan Qaboos University,Oman,
+,abdullah.ambusaidi@example.com,Register as an Speaker,Prof.,Abdullah Khamis Ali Ambusaidi,A' Sharqiyah University,Oman,
+,christopher.hill@example.com,Register as an Speaker,Dr.,Christopher John Hill,Hamad Bin Khalifa University,Qatar,
+,dudley.reynolds@example.com,Register as an Speaker,Prof.,Dudley Reynolds,Carnegie Mellon University,Qatar,
