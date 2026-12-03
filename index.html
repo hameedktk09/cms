@@ -1038,13 +1038,14 @@ function mergeRecord(rec, src) {
     const role = (src.role && src.role !== "Participant") ? src.role : (rec.roleHint || src.role || "Participant");     // the role you chose for a source wins; a Role/Category column only refines a generic "Participant" list
     const present = !!src.present || /new/i.test(role);
     let a = findExisting(rec);
+    if (a && src.id) { const ids = src._ids || (src._ids = new Set()); if (ids.has(a.id)) src._dups = (src._dups || 0) + 1; ids.add(a.id); }
     if (!a) {
         if (attendees.length >= currentPlan().attendees) {                                  // plan attendee limit — first free the room taken by people who left the sheets
             const i = attendees.findIndex(x => !(x.seen === syncStamp || x.manual || x.upl || x.synthetic || x.fromCloud));
-            if (i < 0) { syncDropped++; return; } attendees.splice(i, 1);
+            if (i < 0) { syncDropped++; src._capped = (src._capped || 0) + 1; return; } attendees.splice(i, 1);
         }
         attendees.push({ id: newId(), name: rec.name, email: rec.email, institute: rec.institute || "-", country: rec.country || "-", contact: rec.contact || "-", role, roles: [role], status: present ? PRESENT : PENDING, nameByRole: { [role]: rec.name }, ...(present ? { checkedAt: new Date().toISOString(), checkedVia: "sheet" } : {}) });
-        stampIt(attendees[attendees.length - 1]); return;
+        stampIt(attendees[attendees.length - 1]); if (src.id) (src._ids || (src._ids = new Set())).add(attendees[attendees.length - 1].id); return;
     }
     stampIt(a);
     if (rec.email && !a.email) a.email = rec.email;
@@ -1087,7 +1088,8 @@ async function syncAllSources(silent = false) {
     for (const src of eventConfig.sources) {
         if (++si > srcCap) { sourceState[src.id] = { state: "skip", msg: `Saved ✓ — your ${currentPlan().name} plan shows ${srcCap} data source${srcCap === 1 ? "" : "s"} on the dashboard. Upgrade to show this one too.` }; continue; }
         if (!src.url && !(src.fallback && src.fallback.length)) { sourceState[src.id] = { state: "skip", msg: "No URL set" }; continue; }
-        const r = await loadSource(src); sourceState[src.id] = r;
+        src._ids = new Set(); src._dups = 0; src._capped = 0;
+        const r = await loadSource(src); if (r.state === "ok") { r.dups = src._dups; r.capped = src._capped; } sourceState[src.id] = r;
         if (r.state === "ok") { ok++; if (!r.feedback) total += r.n; } else { fail++; failures.push(`• ${src.label || "Source"}: ${r.msg}`); }
     }
     lastSync = new Date(); syncing = false;
@@ -1446,7 +1448,9 @@ function feedbackTotal() { return Object.entries(sourceState).reduce((n, [id, st
 function srcStatusHtml(s) {
     const st = sourceState[s.id]; if (!st) return `<span style="color:#94a3b8;">not synced yet</span>`;
     if (st.state === "ok" && st.feedback) return `<span class="ok">✓ ${st.n} feedback response${st.n === 1 ? "" : "s"}</span> <small style="color:var(--gray)">(counted only — not added to attendees)</small>`;
-    if (st.state === "ok") return `<span class="ok">✓ ${st.n} row${st.n === 1 ? "" : "s"} read</span> <small style="color:var(--gray)">(${esc(st.via)})</small>`;
+    if (st.state === "ok") return `<span class="ok">✓ ${st.n} row${st.n === 1 ? "" : "s"} read</span> <small style="color:var(--gray)">(${esc(st.via)})</small>`
+        + (st.dups ? `<br><span style="color:#b45309;font-size:12.5px;">⚠ ${st.dups} repeated e-mail/name in this sheet — counted once, so ${st.n - st.dups} different people.</span>` : "")
+        + (st.capped ? `<br><span style="color:#b91c1c;font-size:12.5px;">⚠ ${st.capped} not loaded — your plan allows ${currentPlan().attendees} attendees.</span>` : "");
     if (st.state === "skip") return `<span style="color:#94a3b8;">${esc(st.msg)}</span>`;
     return `<span class="bad">× ${esc(st.msg)}</span>`;
 }
