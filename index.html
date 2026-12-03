@@ -1156,7 +1156,7 @@ function updateStats() {
     const st = CATS.map(c => { const g = attendees.filter(c.test), p = g.filter(isPresent).length; return { ...c, total: g.length, present: p, pending: g.length - p }; });
     const totalIn = attendees.filter(isPresent).length;
     const rate = (attendees.length ? (totalIn / attendees.length * 100).toFixed(1) : "0") + "%";
-    $("fsCalculationLabel").innerHTML = `Total Present: <b>${totalIn} / ${attendees.length}</b> (ATTENDANCE RATE: <b>${rate}</b>)` + (LIVE ? `<div style="font-size:.62em;color:var(--gray);font-weight:400;margin-top:2px;">${eventConfig.sources.length} linked source${eventConfig.sources.length === 1 ? "" : "s"} (${cfgOrigin || "…"})${lastSync ? " · synced " + lastSync.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</div>` : "");
+    $("fsCalculationLabel").innerHTML = `Total Present: <b>${totalIn} / ${attendees.length}</b> (ATTENDANCE RATE: <b>${rate}</b>)` + (LIVE ? `<div style="font-size:.62em;color:var(--gray);font-weight:400;margin-top:2px;">${eventConfig.sources.length ? eventConfig.sources.length + " linked source" + (eventConfig.sources.length === 1 ? "" : "s") + " (" + (cfgOrigin || "…") + ")" : "<b style=\"color:#dc2626\">No data settings found on this device — ask the organiser for the full live link (📺 Public display in the dashboard) or upload event-config.json next to this page.</b>"}${lastSync ? " · synced " + lastSync.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</div>` : "");
     $("sidebarStatsList").innerHTML = st.map(s => `<p><span>${s.side}:</span><span><b>${s.total}</b>${s.pending && s.total ? ` <span class="pend">(Pending: ${s.pending})</span>` : ""}</span></p>`).join("")
         + `<hr style="border:0;border-top:1px solid var(--line);margin:6px 0;"><p><span>Total Check-ins:</span><b style="color:var(--success)">${totalIn}</b></p>`;
     [myChart, fsChart].forEach(c => { if (!c) return; c.data.datasets[0].data = st.map(s => s.present); c.data.datasets[1].data = st.map(s => s.pending); c.update(); });
@@ -1837,7 +1837,13 @@ async function resetToDefaults() {
 /* ============================ fullscreen, stats overlay, program flow ============================ */
 function toggleFullScreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
 function showFullscreenStats() { $("statsOverlay").style.display = "flex"; updateStats(); if (fsChart) fsChart.resize(); if (tlChart) tlChart.resize(); }
-function publicDisplayUrl() { return location.href.split("#")[0].split("?")[0] + (EVENT_ID ? "?e=" + EVENT_ID + "&mode=live" : "?mode=live"); }
+/* the link carries the display settings too (sources, title, colours, pass-key hash), so a laptop that has never seen your Setup still shows real data, even without event-config.json */
+function liveLinkCfg() {
+    const c = eventConfig, o = {}; ["eventTitle", "eventDate", "venue", "uniName", "orgSector", "eventType", "primaryColor", "accentColor", "secondaryColor", "autoSyncSec", "formFeedback", "feedbackOn", "feedbackAt", "license", "liveKeyHash", "liveKeySalt", "logo1", "logo2"].forEach(k => { const v = c[k]; if (v === "" || v == null || (typeof v === "string" && v.length > 300)) return; o[k] = v; });
+    o.sources = (c.sources || []).filter(x => x.url && !/^(blob|data):/i.test(x.url)).map(x => ({ id: x.id, label: x.label, role: x.role, present: !!x.present, url: x.url }));
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function publicDisplayUrl() { return location.href.split("#")[0].split("?")[0] + (EVENT_ID ? "?e=" + EVENT_ID + "&mode=live" : "?mode=live&c=" + liveLinkCfg()); }
 function openPublicDisplay() {
     const u = publicDisplayUrl(); try { navigator.clipboard && navigator.clipboard.writeText(u).catch(() => {}); } catch (_) {}
     const w = window.open(u, "cms_public_display", `popup=yes,width=${Math.round(screen.availWidth * .94)},height=${Math.round(screen.availHeight * .92)},left=${Math.round(screen.availWidth * .03)},top=${Math.round(screen.availHeight * .03)}`);
@@ -2233,6 +2239,9 @@ window.onload = async () => {
             cfgSrc = hosted; cfgOrigin = "event-config.json next to this page";
             if (!view) { safeSet("cfg_file_hash", hh); safeSet("prod_cms_config", hosted); toast("Settings loaded automatically from event-config.json.", "ok", 5000); }
         }
+    }
+    if (!cloud && (PUBLIC || LIVE) && !hosted && (!local || liveStale())) {                       // settings carried inside the link
+        try { const c = new URLSearchParams(location.search).get("c"); if (c) { cfgSrc = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, "+").replace(/_/g, "/"))))); cfgOrigin = "settings inside the link"; } } catch (e) { console.warn("bad link settings", e); }
     }
     eventConfig = normalizeConfig(cfgSrc || {});
     if (!cloud && !PUBLIC && !LIVE && !eventConfig.sources.length) { const found = await autoFindNearbyFiles(); if (found.length) { eventConfig.sources = found; safeSet("prod_cms_config", eventConfig); cfgOrigin += " + data files found in this folder"; toast(`Found ${found.length} data file${found.length === 1 ? "" : "s"} in this folder and added ${found.length === 1 ? "it" : "them"} as data sources.`, "ok", 6000); } }
