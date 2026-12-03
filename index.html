@@ -1035,7 +1035,7 @@ function findExisting(rec) {
 let syncStamp = 0, cfgOrigin = "";
 function mergeRecord(rec, src) {
     const stampIt = a => { if (!a) return; if (src.id) { a.fromSheet = true; a.seen = syncStamp; } else a.upl = true; };
-    const role = rec.roleHint || src.role || "Participant";
+    const role = (src.role && src.role !== "Participant") ? src.role : (rec.roleHint || src.role || "Participant");     // the role you chose for a source wins; a Role/Category column only refines a generic "Participant" list
     const present = !!src.present || /new/i.test(role);
     let a = findExisting(rec);
     if (!a) {
@@ -1122,14 +1122,16 @@ function handleFileUpload(input) {
 }
 
 /* ============================ charts & stats ============================ */
+/* a person is counted in EVERY category they belong to (e.g. an organiser who is also a speaker and pre-registered), so each bar matches its source ("9 rows read" = 9 organisers); Total Present still counts each person once */
+const inRole = (a, f) => (a.roles && a.roles.length ? a.roles : [a.role]).some(f);
 const CATS = [
-    { label: "Pre-Reg",   side: "Pre-Reg Total", test: a => a.role === "Participant", color: "#10b981" },
-    { label: "On-Site",   side: "On-Site Reg",   test: a => /new/i.test(a.role),     color: "#f72585" },
-    { label: "Guests",    side: "Guests",        test: a => a.role === "Guest",      color: "#7209b7" },
-    { label: "Staff",     side: "Staff",         test: a => a.role === "Staff",      color: "#f59e0b" },
-    { label: "Students",  side: "Students",      test: a => a.role === "Student",    color: "#0ea5e9" },
-    { label: "Speakers",  side: "Speakers",      test: a => a.role === "Speaker",    color: "#1a3a82" },
-    { label: "Organisers",side: "Organisers",    test: a => a.role === "Organiser",  color: "#64748b" }
+    { label: "Pre-Reg",   side: "Pre-Reg Total", test: a => inRole(a, r => r === "Participant"), color: "#10b981" },
+    { label: "On-Site",   side: "On-Site Reg",   test: a => inRole(a, r => /new/i.test(r)),     color: "#f72585" },
+    { label: "Guests",    side: "Guests",        test: a => inRole(a, r => r === "Guest"),      color: "#7209b7" },
+    { label: "Staff",     side: "Staff",         test: a => inRole(a, r => r === "Staff"),      color: "#f59e0b" },
+    { label: "Students",  side: "Students",      test: a => inRole(a, r => r === "Student"),    color: "#0ea5e9" },
+    { label: "Speakers",  side: "Speakers",      test: a => inRole(a, r => r === "Speaker"),    color: "#1a3a82" },
+    { label: "Organisers",side: "Organisers",    test: a => inRole(a, r => r === "Organiser"),  color: "#64748b" }
 ];
 function initCharts() {
     if (typeof Chart === "undefined") return;
