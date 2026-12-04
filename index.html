@@ -66,7 +66,10 @@ body {
 .event-badge { display: inline-block; background: #eef1fb; color: var(--primary); border: 1px solid #d6dcf2; font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 12px; text-transform: uppercase; letter-spacing: .7px; margin-bottom: 3px; }
 #hdrTitle { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--primary); letter-spacing: -.2px; }
 #hdrSubtitle { margin: 1px 0 0; color: var(--gray); font-size: 11.5px; }
-.header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+.header-actions { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px; align-items: stretch; justify-items: stretch; flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+.header-actions > * { justify-content: center; text-align: center; }
+.header-actions .mode-switcher { padding: 0; background: none; border: 0; }
+.header-actions .mode-btn { width: 100%; }
 .mode-switcher { display: flex; background: #f1f5f9; padding: 3px; border-radius: 9px; border: 1px solid var(--line); }
 .mode-btn { padding: 7px 14px; border: none; background: transparent; border-radius: 7px; font: 700 11px 'Inter', sans-serif; cursor: pointer; color: var(--gray); transition: .2s; }
 .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
@@ -475,7 +478,7 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
 }
 @media (max-width: 1000px) {
     .header { flex-wrap: wrap; }
-    .header-actions { margin-left: 0; flex-wrap: wrap; }
+    .header-actions { margin-left: 0; }
     .controls-grid, .main-content, .settings-grid { grid-template-columns: 1fr; }
     .g-src, .g-id, .g-forms, .g-cert { grid-column: 1; grid-row: auto; }
     .role-section { grid-template-columns: 1fr; }
@@ -576,14 +579,14 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
         </div>
         <div class="header-actions">
             <button class="btn btn-dark" onclick="openSettingsModal()">⚙️ Event Setup & URLs</button>
+            <button class="btn btn-flow" onclick="startFlow()">▶ Flow</button>
             <div class="mode-switcher">
                 <button class="mode-btn active" id="tabCms" onclick="switchView('cms')">🖥️ CMS Dashboard</button>
             </div>
-            <button class="btn btn-flow" onclick="startFlow()">▶ Flow</button>
             <button class="btn btn-slate admin-only" id="acctBtn" onclick="cloudAcctClick()" title="Sign in / account / owner console">☁ Sign in</button>
-            <button class="btn btn-dark admin-only hidden" id="ownerBtn" onclick="openOwnerConsole()" title="Create events, set plans, add clients">🛠 Owner console</button>
             <button class="plan-chip admin-only" id="planChip" onclick="openPlans()" title="Plans & license"></button>
             <div class="status-indicator" id="statusPill" title=""><span class="dot dot-idle" id="statusDot"></span><span id="statusText">READY</span></div>
+            <button class="btn btn-dark admin-only hidden" id="ownerBtn" onclick="openOwnerConsole()" title="Create events, set plans, add clients">🛠 Owner console</button>
         </div>
     </div>
 
