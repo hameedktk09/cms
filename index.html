@@ -2117,12 +2117,18 @@ function liveLinkDecode(c) {
     [["t", "eventTitle"], ["d", "eventDate"], ["u", "uniName"], ["p", "primaryColor"], ["a", "autoSyncSec"], ["l", "license"], ["ff", "formFeedback"], ["fb", "feedbackOn"], ["fa", "feedbackAt"], ["lf", "liveFooter"]].forEach(([k, key]) => { if (o[k] != null) r[key] = o[k]; });
     if (o.b === 0) r.liveBrand = false; if (o.k) { r.liveKeySalt = o.k[0]; r.liveKeyHash = o.k[1]; } return r;
 }
-function publicDisplayUrl() { return location.href.split("#")[0].split("?")[0] + (EVENT_ID ? "?e=" + EVENT_ID + "&mode=live" : "?mode=live&c=" + liveLinkCfg()); }
+function hostedMatches() {                       // is the settings file on the server the same as what the admin has now? then the link needs no payload
+    const h = window.HOSTED_PROFILE; if (!h) return false;
+    const key = c => JSON.stringify([(c.sources || []).map(x => [x.url, x.role]), c.liveKeyHash || "", c.eventTitle || "", c.license || ""]);
+    try { return key(h) === key(eventConfig); } catch (_) { return false; }
+}
+function publicDisplayUrl() { const base = location.href.split("#")[0].split("?")[0]; return base + (EVENT_ID ? "?e=" + EVENT_ID + "&mode=live" : hostedMatches() ? "?mode=live" : "?mode=live&c=" + liveLinkCfg()); }
 function openPublicDisplay() {
     try { localStorage.setItem(NS + "dash_adm", String(Date.now())); } catch (_) {}
     const u = publicDisplayUrl(); try { navigator.clipboard && navigator.clipboard.writeText(u).catch(() => {}); } catch (_) {}
     const w = window.open(u, "cms_public_display", `popup=yes,width=${Math.round(screen.availWidth * .94)},height=${Math.round(screen.availHeight * .92)},left=${Math.round(screen.availWidth * .03)},top=${Math.round(screen.availHeight * .03)}`);
-    toast(w ? "Public display opened — drag it to the projector / second screen and press F11. Link copied: " + u : "Pop-up blocked — allow pop-ups, or open this link on the audience screen: " + u, w ? "ok" : "err", 9000);
+    const tip = u.includes("&c=") ? "\n\nTip: for a SHORT link, click “Save event-config.json” in Setup and upload it next to index.html." : "";
+    toast(w ? "Public display opened — drag it to the projector / second screen and press F11. Link copied: " + u + tip : "Pop-up blocked — allow pop-ups, or open this link on the audience screen: " + u, w ? "ok" : "err", 9000);
 }
 function liveStorage(e) {
     if (e.key === NS + "prod_cms_attendees" && !liveStandalone) { attendees = loadAttendees(); updateStats(); }
@@ -2508,6 +2514,7 @@ window.onload = async () => {
        (your later edits stay until the file changes again). Live / public screens: the file wins, unless a dashboard in this same browser is open. */
     let hosted = null, cfgSrc = cloud ? cloud.config : local;
     if (!cloud) hosted = await fetchHostedProfile();
+    window.HOSTED_PROFILE = hosted;
     cfgOrigin = cloud ? "online event" : local ? "settings saved in this browser" : "no settings found";
     if (hosted) {
         const hh = cloudHash(JSON.stringify(hosted)), last = safeGet("cfg_file_hash", ""), view = PUBLIC || LIVE;
