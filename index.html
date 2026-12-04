@@ -575,12 +575,11 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
             </div>
         </div>
         <div class="header-actions">
+            <button class="btn btn-dark" onclick="openSettingsModal()">⚙️ Event Setup & URLs</button>
             <div class="mode-switcher">
                 <button class="mode-btn active" id="tabCms" onclick="switchView('cms')">🖥️ CMS Dashboard</button>
             </div>
-            <button class="btn btn-dark" onclick="openSettingsModal()">⚙️ Event Setup & URLs</button>
             <button class="btn btn-flow" onclick="startFlow()">▶ Flow</button>
-            <button class="btn btn-slate" onclick="toggleFullScreen()">⛶ Screen</button>
             <button class="btn btn-slate admin-only" id="acctBtn" onclick="cloudAcctClick()" title="Sign in / account / owner console">☁ Sign in</button>
             <button class="btn btn-dark admin-only hidden" id="ownerBtn" onclick="openOwnerConsole()" title="Create events, set plans, add clients">🛠 Owner console</button>
             <button class="plan-chip admin-only" id="planChip" onclick="openPlans()" title="Plans & license"></button>
