@@ -267,6 +267,26 @@ body.live-mode #statsOverlay #fbToggle { right: calc(3vw + 130px) !important; }
 #liveGate button { width: 100%; margin-top: 8px; padding: 10px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; } #lgMsg { color: #dc2626; font-size: 12.5px; margin-top: 6px; min-height: 16px; }
 body.live-mode:has(#liveGate) { background: linear-gradient(135deg, var(--bg1, #1e3a8a), var(--bg2, #2563eb)); min-height: 100vh; }
 .fs-footer { text-align: center; margin-top: 1.2vh; padding-top: 1vh; border-top: 1px solid var(--line); color: var(--primary); font-weight: 700; font-size: clamp(.85rem, 1.25vw, 1.4rem); } .fs-footer:empty { display: none; } .fs-copy { text-align: center; color: var(--gray); font-size: clamp(.7rem, .95vw, 1.05rem); margin-top: .6vh; } .fs-copy a { color: inherit; }
+.brand-spin { display: inline-block; width: 2em; height: 2em; flex: 0 0 auto; perspective: 400px; vertical-align: middle; }
+.brand-spin img, .brand-spin svg { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; animation: brandSpin 4.5s linear infinite; }
+@keyframes brandSpin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+.fs-brandrow { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: .6vh; } .fs-brandrow .brand-spin { width: clamp(30px, 3.4vw, 52px); height: clamp(30px, 3.4vw, 52px); } .fs-brandrow .fs-copy { margin-top: 0; }
+.fs-marquee { position: relative; overflow: hidden; height: 2.3em; margin-top: 1vh; background: linear-gradient(90deg, var(--primary), #0f1f4d); border-radius: 8px; color: #fff; font-weight: 600; font-size: clamp(.8rem, 1.1vw, 1.2rem); }
+.fs-marquee span { position: absolute; top: 50%; left: 0; white-space: nowrap; transform: translate(-100%, -50%); animation: fsRun 26s linear infinite; }
+@keyframes fsRun { from { transform: translate(-100%, -50%); } to { transform: translate(100vw, -50%); } }
+#dynamicFooter { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; } #dynamicFooter .brand-spin { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) { .brand-spin img, .brand-spin svg, .fs-marquee span { animation: none; } .fs-marquee span { transform: translate(8px, -50%); } }
+#qrZoom { position: fixed; inset: 0; z-index: 10080; background: rgba(10,18,40,.72); display: flex; align-items: center; justify-content: center; cursor: zoom-out; animation: qzFade .25s ease; }
+#qrZoom .qz-card { background: #fff; border-radius: 22px; padding: 22px 26px 16px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.5); animation: qzIn .55s cubic-bezier(.2,.9,.25,1.15); }
+#qrZoom .qz-t { font-weight: 800; color: var(--primary); font-size: 20px; margin-bottom: 10px; } #qrZoom .qz-s { color: #64748b; font-size: 13px; margin-top: 10px; }
+@keyframes qzIn { from { transform: scale(.12); opacity: 0; } to { transform: scale(1); opacity: 1; } } @keyframes qzFade { from { opacity: 0; } to { opacity: 1; } }
+#regModal .modal-content.zoom-in { animation: qzIn .5s cubic-bezier(.2,.9,.25,1.15); }
+.ems-nudge { position: fixed; inset: 0; z-index: 10090; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; animation: qzFade .2s ease; }
+.ems-nudge .nd { background: #fff; border-radius: 20px; max-width: 440px; width: 100%; padding: 26px 26px 20px; box-shadow: 0 24px 70px rgba(0,0,0,.35); font-family: inherit; animation: qzIn .35s ease; }
+.ems-nudge h3 { margin: 10px 0 4px; font-size: 22px; color: var(--primary); } .ems-nudge p { margin: 0 0 12px; color: #475569; font-size: 14.5px; line-height: 1.5; }
+.ems-nudge ul { list-style: none; margin: 0 0 14px; padding: 0; } .ems-nudge li { padding: 5px 0 5px 26px; position: relative; font-size: 14px; color: #1e293b; } .ems-nudge li::before { content: "✓"; position: absolute; left: 0; color: #16a34a; font-weight: 800; }
+.ems-nudge .nd-price { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; margin-bottom: 14px; }
+.ems-nudge button { width: 100%; padding: 13px; border-radius: 10px; border: none; font-weight: 800; font-size: 15px; cursor: pointer; } .ems-nudge .nd-go { background: var(--primary); color: #fff; } .ems-nudge .nd-no { background: none; color: #64748b; font-weight: 600; margin-top: 6px; }
 #liveReopen { display: none; position: fixed; top: 14px; right: 3vw; z-index: 10001; padding: 10px 18px; border: none; border-radius: 7px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
 .fb-wrap { display: none; gap: 2vw; flex: 1; min-height: 0; align-items: stretch; } .fb-pie, .fb-qr { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .fb-qr { align-items: center; justify-content: center; text-align: center; } .fb-h { font-weight: 800; color: var(--primary); font-size: clamp(1rem, 1.5vw, 1.7rem); margin-bottom: 6px; } .fb-text { font-size: clamp(.9rem, 1.3vw, 1.5rem); color: #334155; margin-top: 6px; font-weight: 600; } #fbQr canvas { max-width: 100%; height: auto !important; }
@@ -368,7 +388,8 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
             <div><span class="fs-val" id="fsOrgStat" style="color:var(--gray)">0</span><span class="fs-label">Organisers</span></div>
         </div>
         <div id="fsFooter" class="fs-footer"></div>
-        <div id="fsCopy" class="fs-copy"></div>
+        <div class="fs-brandrow"><span id="fsLogo"></span><div id="fsCopy" class="fs-copy"></div></div>
+        <div id="fsMarquee" class="fs-marquee"><span></span></div>
     </div>
 </div>
 
@@ -480,7 +501,7 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
                 </div>
 
                 <div style="display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;">
-                    <div class="qr-frame" onclick="$('qrCurtain').classList.toggle('open')" title="Click to show / hide the Check-In QR">
+                    <div class="qr-frame" onclick="toggleCheckinQr()" title="Click to show the Check-In QR full size">
                         <div id="qrCurtain" class="qr-curtain">Click to Reveal<br>Check-In QR</div>
                         <div id="mainCheckinQR" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;"></div>
                     </div>
@@ -698,6 +719,7 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
                     <div style="display:flex; gap:6px; flex-wrap:wrap;"><input type="text" id="cfgLiveKey" placeholder="e.g. 482915ab — at least 4 digits + 1 letter or symbol" autocomplete="off" style="flex:1; min-width:150px;">
                         <button class="btn btn-mini" type="button" onclick="liveKeyGen()">🎲 Generate</button><button class="btn btn-mini btn-success" type="button" onclick="liveKeySet()">Set key</button><button class="btn btn-mini" type="button" onclick="liveKeyCopy()">📋 Copy link + key</button><button class="btn btn-mini btn-danger" type="button" onclick="liveKeyClear()">Remove</button></div>
                     <div class="hint" id="liveKeyMsg" style="margin-top:3px;"></div></div>
+                <div class="field-row"><label style="display:flex;gap:8px;align-items:center;font-weight:600;"><input type="checkbox" id="cfgLiveBrand" style="width:auto;"> Show my logo (spinning) + marketing line on the public display and the certificate portal <span class="hint" style="margin:0;">— untick for white-label clients</span></label></div>
                 <div class="field-row"><label>Footer note on the public display (leave empty to hide)</label><input type="text" id="cfgLiveFooter" maxlength="160"></div>
                 <div class="field-row"><label>⏰ Show the feedback QR + pie on the live screen from (optional)</label><input type="datetime-local" id="cfgFeedbackAt"><div class="hint" style="margin-top:3px;">Leave empty to switch it on yourself with the “📝 Show feedback QR + pie” button on the live screen. The pie counts people who answered the feedback sheet (add it as a data source with role <b>Feedback</b>).</div></div>
                 <div class="field-row"><label>Program-flow PDF — upload or URL</label>
@@ -765,8 +787,13 @@ const VENDOR = {
     email: "contact@hrkedu.com", whatsapp: "",     // "Get plan" requests go to this e-mail; clients are asked for their own WhatsApp number + country
     payNote: "",                 // payment instructions added to every payment-request e-mail, e.g. "Bank Muscat · IBAN OM.. · Account name .."  (leave blank if you only use the links below)
     checkout: { day: "", event: "" },    // optional direct payment links (Stripe / PayPal / Thawani Pay …) per plan
-    defaultCurrency: "OMR"       // "OMR" or "USD"
+    defaultCurrency: "OMR",      // "OMR" or "USD"
+    logo: "",                    // your logo: an image address or a data: image. Blank = a round "HRK" badge is drawn instead
+    marketing: "Event Management System — QR registration, live check-in analytics, e-certificates and event reports in one platform · plans from free"
 };
+const BRAND_SVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1a3a82"/><circle cx="32" cy="32" r="29" fill="none" stroke="#f59e0b" stroke-width="3"/><text x="32" y="38.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="19" fill="#fff">HRK</text></svg>`;
+const brandLogo = () => `<span class="brand-spin">${VENDOR.logo ? `<img src="${String(VENDOR.logo).replace(/"/g, "&quot;")}" alt="">` : BRAND_SVG}</span>`;
+const brandOn = () => eventConfig.liveBrand !== false;
 const LICENSE_SALT = "ASU-CMS-41d6c222eb2b8223";     // must be identical in EMS-License-Generator.html
 const PLAN_CODES = { DAY: "day", EVENT: "event", ANNUAL: "annual" };
 const PLAN_CATALOG = {
@@ -792,6 +819,7 @@ const DEFAULT_PROFILE = {
     primaryColor: "#1a3a82", accentColor: "#f5a623", secondaryColor: "#7209b7",     /* theme colours only */
     expiryDate: "",
     certAttendedOnly: true,
+    liveBrand: true,
     liveFooter: "🎓 Certificates are issued only to participants who complete the feedback form.",
     feedbackOn: false, feedbackAt: "",     /* end-of-event feedback QR + pie on the live screen */
     repoUrl: "",
@@ -933,8 +961,9 @@ function applyBranding() {
     if (c.uniAddress) f += (hasUni ? " : " : "") + esc(c.uniAddress) + dot(c.uniAddress);
     if (c.uniDept) f += (f ? " " : "") + blue(c.uniDept) + dot(c.uniDept);
     const holder = c.copyrightBy ? blue(c.copyrightBy) : (c.adminEmail ? `<a href="mailto:${esc(c.adminEmail)}">${esc(c.adminEmail)}</a>` : "");
+    { const lg = $("fsLogo"), mq = $("fsMarquee"), on = brandOn(); if (lg) lg.innerHTML = on ? brandLogo() : ""; if (mq) { mq.style.display = on ? "" : "none"; mq.firstChild.textContent = VENDOR.marketing + (VENDOR.email ? " · " + VENDOR.email : ""); } }
     { const fc = $("fsCopy"); if (fc) fc.innerHTML = f || holder ? `${f}${f ? " " : ""}Copyright © ${holder ? holder + " " : ""}${year}.` : ""; }
-    $("dynamicFooter").innerHTML = f || holder ? `${f}${f ? " " : ""}Copyright © ${holder ? holder + " " : ""}${year}.` : `Universal Academic & Institutional Event Management System © ${year}`;
+    $("dynamicFooter").innerHTML = (brandOn() ? brandLogo() : "") + "<span>" + (f || holder ? `${f}${f ? " " : ""}Copyright © ${holder ? holder + " " : ""}${year}.` : `Universal Academic & Institutional Event Management System © ${year}`) + "</span>";
 
     renderMainQr(); setupAutoSync(); updateBadge(); resetIdle(); renderPlanUI();
 }
@@ -1089,6 +1118,27 @@ async function loadSource(src) {
     }
     return { state: "err", msg: lastErr || "No URL set / file not found" };
 }
+/* ---------- friendly upgrade window (free Starter plan only) ---------- */
+function closeNudge() { const n = $("emsNudge"); if (n) n.remove(); }
+function maybeUpgradeNudge(dropped, skippedSources) {
+    try {
+        if (PUBLIC || LIVE) return; const pl = currentPlan(); if (pl.id !== "free") return;
+        const cap = pl.attendees, used = attendees.length, near = used >= Math.floor(cap * 0.8);
+        if (!dropped && !skippedSources && !near) return;
+        if (Date.now() - (+localStorage.getItem(NS + "nudge_at") || 0) < 20 * 3600 * 1000 || $("emsNudge")) return;
+        localStorage.setItem(NS + "nudge_at", String(Date.now()));
+        const day = PLAN_CATALOG.day, pro = PLAN_CATALOG.event, cur = planCurrency;
+        const why = dropped ? `Your sheets hold more people than the free Starter plan can show: <b>${dropped}</b> registration${dropped === 1 ? " is" : "s are"} not on your dashboard yet.`
+            : skippedSources ? `You linked more data sources than the free Starter plan shows (${pl.sources}). ${skippedSources} ${skippedSources === 1 ? "is" : "are"} waiting.`
+            : `You are using <b>${used} of ${cap}</b> attendees on the free Starter plan.`;
+        const n = document.createElement("div"); n.id = "emsNudge"; n.className = "ems-nudge"; n.onclick = e => { if (e.target === n) closeNudge(); };
+        n.innerHTML = `<div class="nd"><div style="font-size:30px;">🎓</div><h3>Keep your event running smoothly</h3><p>${why} Upgrade so every participant, speaker and organiser is counted, and every certificate goes out clean.</p>
+            <ul><li>Up to <b>${day.attendees}</b> attendees (Day Pass) or <b>${pro.attendees}</b> (Event Pro)</li><li>More live data sources and faster refresh (${pro.minRefresh}–${day.minRefresh} s)</li><li>Watermark-free certificates for everyone</li><li>Priority support + onboarding call with Event Pro</li></ul>
+            <div class="nd-price">Event Pro · <b>${money(pro.price)}</b> ${esc(pro.per)} · ${esc(pro.validity)}</div>
+            <button class="nd-go" onclick="closeNudge();openPlans()">See plans</button><button class="nd-no" onclick="closeNudge()">Not now</button></div>`;
+        document.body.appendChild(n);
+    } catch (e) { console.warn(e); }
+}
 async function syncAllSources(silent = false) {
     if (syncing) return; syncing = true; updateBadge("sync");
     let ok = 0, fail = 0, total = 0; const failures = [];
@@ -1110,6 +1160,7 @@ async function syncAllSources(silent = false) {
     if (ok && !fail) { const before = attendees.length; attendees = attendees.filter(a => a.seen === syncStamp || a.manual || a.upl || a.synthetic || a.fromCloud); if (attendees.length !== before) clearSelection && clearSelection(); }
     if (syncDropped && !silent) toast(`${syncDropped} registration(s) were not loaded: your plan allows ${currentPlan().attendees} attendees. Upgrade to see everyone.`, "err", 9000);
     window.cloudApply && cloudApply(); persist(); refreshUI();
+    maybeUpgradeNudge(syncDropped, Math.max(0, eventConfig.sources.length - srcCap));
     if (!ok && fail) updateBadge("err");
     if ($("settingsModal").style.display === "flex") renderSourceRows();
     if (!silent) {
@@ -1287,6 +1338,16 @@ function fillTemplate(url, rec) {
     if (!rec) return url;
     return url + (url.includes("?") ? "&" : "?") + "id=" + encodeURIComponent(rec.name);
 }
+function toggleCheckinQr() {
+    const c = $("qrCurtain"); if (c.classList.contains("open")) { c.classList.remove("open"); return; }
+    c.classList.add("open");
+    const target = eventConfig.formCheckin || eventConfig.formPreReg || eventConfig.formOnSite; if (!target || !window.QRCodeStyling) return;
+    closeQrZoom(); const sz = Math.round(Math.min(innerWidth * 0.8, innerHeight * 0.7, 640)), z = document.createElement("div"); z.id = "qrZoom"; z.onclick = closeQrZoom;
+    z.innerHTML = `<div class="qz-card"><div class="qz-t">📲 Check-in QR</div><div id="qrZoomBox"></div><div class="qz-s">Scan to check in · click anywhere or press Esc to close</div></div>`;
+    document.body.appendChild(z); makeQr(fillTemplate(target, null), QR_STYLES["CHECK-IN"], sz).append($("qrZoomBox"));
+}
+function closeQrZoom() { const z = $("qrZoom"); if (z) z.remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeQrZoom(); closeNudge(); } });
 async function renderMainQr() {
     const box = $("mainCheckinQR"), target = eventConfig.formCheckin || eventConfig.formPreReg || eventConfig.formOnSite;
     box.innerHTML = "";
@@ -1296,7 +1357,7 @@ async function renderMainQr() {
 async function showGradientQR(key) {
     const st = QR_STYLES[key], p = attendees.find(a => a.id === currentId), link = eventConfig[st.key] || "";
     if (key === "PRE-REG" && link && !p) return toast("Select a participant from the dropdown first.", "err");
-    currentQrKey = key; $("regModal").style.display = "flex";
+    currentQrKey = key; $("regModal").style.display = "flex"; { const mc = $("regModal").querySelector(".modal-content"); mc.classList.remove("zoom-in"); void mc.offsetWidth; mc.classList.add("zoom-in"); }
     $("modalBadge").textContent = st.badge; $("modalTitle").textContent = st.title;
     $("modalAttendee").textContent = key === "PRE-REG" && p ? p.name : (eventConfig.eventTitle || (key === "FEEDBACK" ? "Scan to give feedback" : "Walk-in registration"));
     $("modalUrlSetupLabel").textContent = st.label; $("modalUrlInput").value = "";
@@ -1493,7 +1554,7 @@ async function refreshUploadNotes() {
     }
 }
 function openSettingsModal() {
-    refreshFlowNote(); $("flowExtract").innerHTML = ""; liveKeyFill(); $("cfgLiveFooter").value = eventConfig.liveFooter == null ? "" : eventConfig.liveFooter;
+    refreshFlowNote(); $("flowExtract").innerHTML = ""; liveKeyFill(); $("cfgLiveBrand").checked = eventConfig.liveBrand !== false; $("cfgLiveFooter").value = eventConfig.liveFooter == null ? "" : eventConfig.liveFooter;
     const c = eventConfig, set = (id, v) => $(id).value = v == null ? "" : v;
     set("cfgOrgSector", c.orgSector); set("cfgEventType", c.eventType); set("cfgEventTitle", c.eventTitle); set("cfgEventDate", c.eventDate); set("cfgVenue", c.venue); set("cfgUniName", c.uniName); set("cfgUniUrl", c.uniUrl); set("cfgUniAddress", c.uniAddress); set("cfgUniDept", c.uniDept); set("cfgCopyrightBy", c.copyrightBy);
     set("cfgLogo1", c.logo1); set("cfgLogo2", c.logo2); set("cfgPrimaryColor", c.primaryColor); set("cfgAccentColor", c.accentColor); set("cfgSecondaryColor", c.secondaryColor || "#7209b7"); set("cfgAdminEmail", c.adminEmail);
@@ -1510,7 +1571,7 @@ function collectSettings() {
     Object.assign(c, {
         orgSector: $("cfgOrgSector").value, eventType: $("cfgEventType").value, eventTitle: v("cfgEventTitle"), eventDate: $("cfgEventDate").value, venue: v("cfgVenue"), uniName: v("cfgUniName"), uniUrl: v("cfgUniUrl"), uniAddress: v("cfgUniAddress"), uniDept: v("cfgUniDept"), copyrightBy: v("cfgCopyrightBy"),
         logo1: v("cfgLogo1"), logo2: v("cfgLogo2"), primaryColor: $("cfgPrimaryColor").value, accentColor: $("cfgAccentColor").value, secondaryColor: $("cfgSecondaryColor").value, adminEmail: v("cfgAdminEmail"),
-        liveFooter: $("cfgLiveFooter").value.trim(), autoSyncSec: parseInt($("cfgAutoSync").value, 10) || 0, idleFlowMin: parseInt($("cfgIdleFlow").value, 10) || 0,
+        liveBrand: $("cfgLiveBrand").checked, liveFooter: $("cfgLiveFooter").value.trim(), autoSyncSec: parseInt($("cfgAutoSync").value, 10) || 0, idleFlowMin: parseInt($("cfgIdleFlow").value, 10) || 0,
         formPreReg: v("cfgFormPreReg"), formCheckin: v("cfgFormCheckin"), formOnSite: v("cfgFormOnSite"), formFeedback: v("cfgFormFeedback"), flowPdf: v("cfgFlowPdf"), feedbackAt: $("cfgFeedbackAt").value,
         pdfParticipant: v("cfgPdfParticipant"), pdfOrganiser: v("cfgPdfOrganiser"), pdfSpeaker: v("cfgPdfSpeaker"),
         certY: parseInt($("cfgCertY").value, 10) || 322, certSize: parseInt($("cfgCertSize").value, 10) || 34, certColor: $("cfgCertColor").value, expiryDate: $("cfgExpiry").value, certAttendedOnly: $("cfgAttendedOnly").checked, repoUrl: v("cfgRepoUrl"),
@@ -1853,7 +1914,7 @@ function toggleFullScreen() { if (!document.fullscreenElement) document.document
 function showFullscreenStats() { $("statsOverlay").style.display = "flex"; updateStats(); if (fsChart) fsChart.resize(); if (tlChart) tlChart.resize(); }
 /* the link carries the display settings too (sources, title, colours, pass-key hash), so a laptop that has never seen your Setup still shows real data, even without event-config.json */
 function liveLinkCfg() {
-    const c = eventConfig, o = {}; ["eventTitle", "eventDate", "venue", "uniName", "orgSector", "eventType", "primaryColor", "accentColor", "secondaryColor", "autoSyncSec", "formFeedback", "feedbackOn", "feedbackAt", "liveFooter", "uniUrl", "uniAddress", "uniDept", "copyrightBy", "adminEmail", "license", "liveKeyHash", "liveKeySalt", "logo1", "logo2"].forEach(k => { const v = c[k]; if (v === "" || v == null || (typeof v === "string" && v.length > 300)) return; o[k] = v; });
+    const c = eventConfig, o = {}; ["eventTitle", "eventDate", "venue", "uniName", "orgSector", "eventType", "primaryColor", "accentColor", "secondaryColor", "autoSyncSec", "formFeedback", "feedbackOn", "feedbackAt", "liveBrand", "liveFooter", "uniUrl", "uniAddress", "uniDept", "copyrightBy", "adminEmail", "license", "liveKeyHash", "liveKeySalt", "logo1", "logo2"].forEach(k => { const v = c[k]; if (v === "" || v == null || (typeof v === "string" && v.length > 300)) return; o[k] = v; });
     o.sources = (c.sources || []).filter(x => x.url && !/^(blob|data):/i.test(x.url)).map(x => ({ id: x.id, label: x.label, role: x.role, present: !!x.present, url: x.url }));
     return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -2580,7 +2641,7 @@ async function ocCreate() {
     try {
         const ref = CLOUD.db.collection("events").doc(id); if ((await ref.get()).exists) return msg('<span class="bad">That event ID is already used.</span>');
         const b = CLOUD.db.batch();
-        b.set(ref, { title, config: { eventTitle: title }, plan, planUntil: plan === "free" ? "" : until, ownSite: own, createdAt: cloudTs(), updatedAt: cloudTs() });
+        b.set(ref, { title, config: { eventTitle: title, liveBrand: false }, plan, planUntil: plan === "free" ? "" : until, ownSite: own, createdAt: cloudTs(), updatedAt: cloudTs() });
         b.set(ref.collection("meta").doc("admin"), { clientEmails: clients, createdBy: CLOUD.user.email });
         await b.commit(); msg(`<span class="ok">✓ Created. Dashboard: ${esc(cloudLink(id, "", own))}${own ? " — now add it to sites.txt and run deploy-all.bat (see the event below)" : ""}</span>`); ["ocId", "ocTitle", "ocClients"].forEach(x => $(x).value = ""); ocReload();
     } catch (e) { msg(`<span class="bad">${esc(e.message || e)}</span>`); }
@@ -2706,7 +2767,7 @@ async function odConfirm() {
     try {
         const ref = CLOUD.db.collection("events").doc(id), snap = await ref.get(), b = CLOUD.db.batch();
         if (snap.exists) { b.update(ref, { plan, planUntil: plan === "free" ? "" : until, updatedAt: cloudTs() }); const old = ((await ref.collection("meta").doc("admin").get()).data() || {}).clientEmails || []; b.set(ref.collection("meta").doc("admin"), { clientEmails: [...new Set([...old, ...clients])] }, { merge: true }); }
-        else { b.set(ref, { title, config: { eventTitle: title }, plan, planUntil: plan === "free" ? "" : until, ownSite: false, createdAt: cloudTs(), updatedAt: cloudTs() }); b.set(ref.collection("meta").doc("admin"), { clientEmails: clients, createdBy: CLOUD.user.email }); }
+        else { b.set(ref, { title, config: { eventTitle: title, liveBrand: false }, plan, planUntil: plan === "free" ? "" : until, ownSite: false, createdAt: cloudTs(), updatedAt: cloudTs() }); b.set(ref.collection("meta").doc("admin"), { clientEmails: clients, createdBy: CLOUD.user.email }); }
         b.update(CLOUD.db.collection("orders").doc(r.id), { status: "paid", pay, eventId: id, activatedAt: cloudTs() });
         await b.commit(); Object.assign(r, { status: "paid", pay, eventId: id }); odRender(); ocReload();
         toast("Payment recorded and event activated.", "ok", 3500); ocApprove(id, odRcpt(r));
