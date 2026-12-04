@@ -409,7 +409,6 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
         <div class="header-actions">
             <div class="mode-switcher">
                 <button class="mode-btn active" id="tabCms" onclick="switchView('cms')">🖥️ CMS Dashboard</button>
-                <button class="mode-btn" id="tabCerts" onclick="switchView('certs')">🎓 E-Certificate Portal</button>
             </div>
             <button class="btn btn-dark" onclick="openSettingsModal()">⚙️ Event Setup & URLs</button>
             <button class="btn btn-flow" onclick="startFlow()">▶ Flow</button>
@@ -807,7 +806,7 @@ const PLAN_CODES = { DAY: "day", EVENT: "event", ANNUAL: "annual" };
 const PLAN_CATALOG = {
     free:   { name: "Starter", tag: "Try it on a small event", price: { OMR: 0, USD: 0 }, per: "free · no card needed", attendees: 50, sources: 5, minRefresh: 60, watermark: true, xlsx: true, timeline: true, whiteLabel: true, support: "Community support", validity: "" },
     day:    { name: "Event Day Pass", tag: "One event, one day", price: { OMR: 150, USD: 390 }, per: "per event day", attendees: 300, sources: 25, minRefresh: 30, watermark: false, xlsx: true, timeline: true, whiteLabel: true, support: "Email support", validity: "Valid for 1 event day" },
-    event:  { name: "Event Pro", tag: "Multi-day conferences", price: { OMR: 300, USD: 780 }, per: "per event · up to 7 days", attendees: 1500, sources: 50, minRefresh: 10, watermark: false, xlsx: true, timeline: true, whiteLabel: true, support: "Priority support + onboarding call", validity: "Valid for 12 months", featured: true }
+    event:  { name: "Event Pro", tag: "Multi-day conferences", price: { OMR: 300, USD: 780 }, per: "per event · up to 7 days", attendees: 1500, sources: 50, minRefresh: 10, watermark: false, xlsx: true, flipbook: true, timeline: true, whiteLabel: true, support: "Priority support + onboarding call", validity: "Valid for 12 months", featured: true }
 };
 PLAN_CATALOG.annual = PLAN_CATALOG.event;      // old "Institution Annual" events/keys are treated as Event Pro
 const RETURNING_OFF = 30;      // % discount for returning clients (applies to every paid plan; you confirm it in the Orders inbox)
@@ -995,7 +994,7 @@ function setupAutoSync() {
 function switchView(view) {
     const certs = view === "certs";
     $("cmsView").classList.toggle("hidden", certs); $("certView").classList.toggle("hidden", !certs);
-    $("tabCms").classList.toggle("active", !certs); $("tabCerts").classList.toggle("active", certs);
+    $("tabCms").classList.toggle("active", !certs); if ($("tabCerts")) $("tabCerts").classList.toggle("active", certs);
     if (certs) prepareCertificatePortal();
 }
 function publicUrl() { const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("mode", "certs"); return u.toString(); }
@@ -2044,7 +2043,7 @@ function planFeatures(id) {
     const p = PLAN_CATALOG[id];
     return [[`${bigNum(p.attendees)} attendees`, 1], [`${p.sources} live data source${p.sources === 1 ? "" : "s"} (Google Sheets / CSV)`, 1], [`Auto-refresh every ${p.minRefresh}s`, 1],
         ["E-certificates + public participant portal", 1], [p.watermark ? "Certificates carry a small watermark" : "Clean, watermark-free certificates", !p.watermark],
-        ["Excel (XLSX) reports", p.xlsx], ["White-label (no vendor branding)", p.whiteLabel], [p.support, 1], ...(p.validity ? [[p.validity, 1]] : [])];
+        ["Excel (XLSX) reports", p.xlsx], ["PDF + HTML flip-book reports", p.flipbook], ["White-label (no vendor branding)", p.whiteLabel], [p.support, 1], ...(p.validity ? [[p.validity, 1]] : [])];
 }
 let planReturning = false;
 const dprice = o => planReturning ? { OMR: Math.round(o.OMR * (100 - RETURNING_OFF)) / 100, USD: Math.round(o.USD * (100 - RETURNING_OFF)) / 100 } : o;
@@ -3554,6 +3553,7 @@ async function rpAddPerson() {
 }
 let rpLastBlobs = {};
 async function rpGenerate() {
+    if (!currentPlan().flipbook) return planLock("The PDF and flip-book event report is part of Event Pro.");
     if (RP.busy) return; RP.busy = true; rpCollect();
     const msg = $("rpMsg"), out = $("rpOutBox"), set = t => msg.textContent = t; out.style.display = "none"; $("rpGo").disabled = true;
     let built;
