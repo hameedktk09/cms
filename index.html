@@ -805,8 +805,8 @@ const LICENSE_SALT = "ASU-CMS-41d6c222eb2b8223";     // must be identical in EMS
 const PLAN_CODES = { DAY: "day", EVENT: "event", ANNUAL: "annual" };
 const PLAN_CATALOG = {
     free:   { name: "Starter", tag: "Try it on a small event", price: { OMR: 0, USD: 0 }, per: "free · no card needed", attendees: 50, sources: 5, minRefresh: 60, watermark: true, xlsx: true, timeline: true, whiteLabel: true, support: "Community support", validity: "" },
-    day:    { name: "Event Day Pass", tag: "One event, one day", price: { OMR: 150, USD: 390 }, per: "per event day", attendees: 300, sources: 25, minRefresh: 30, watermark: false, xlsx: true, timeline: true, whiteLabel: true, support: "Email support", validity: "Valid for 1 event day" },
-    event:  { name: "Event Pro", tag: "Multi-day conferences", price: { OMR: 300, USD: 780 }, per: "per event · up to 7 days", attendees: 1500, sources: 50, minRefresh: 10, watermark: false, xlsx: true, flipbook: true, timeline: true, whiteLabel: true, support: "Priority support + onboarding call", validity: "Valid for 12 months", featured: true }
+    day:    { name: "Event Day Pass", tag: "One event, one day", price: { OMR: 150, USD: 390 }, per: "per event day", attendees: 300, sources: 25, minRefresh: 30, watermark: false, xlsx: true, timeline: true, whiteLabel: true, support: "Email support", validity: "Valid for 1 week" },
+    event:  { name: "Event Pro", tag: "Multi-day conferences", price: { OMR: 300, USD: 780 }, per: "per event · up to 7 days", attendees: 1500, sources: 50, minRefresh: 10, watermark: false, xlsx: true, flipbook: true, timeline: true, whiteLabel: true, support: "Priority support + onboarding call", validity: "Valid for 1 month", featured: true }
 };
 PLAN_CATALOG.annual = PLAN_CATALOG.event;      // old "Institution Annual" events/keys are treated as Event Pro
 const RETURNING_OFF = 30;      // % discount for returning clients (applies to every paid plan; you confirm it in the Orders inbox)
@@ -1826,7 +1826,7 @@ function classifyRepoFiles(files) {
             if (!slot) { skip(f, "PDF not recognised by name"); continue; }
             if (slot === "flow") { if (R.flow) skip(f, "second programme file"); else R.flow = f; }
             else if (R.pdf[slot]) skip(f, "second template for the same role"); else R.pdf[slot] = f;
-        } else if (["png", "jpg", "jpeg", "svg", "webp", "gif"].includes(e)) R.images.push(f);
+        } else if (["png", "jpg", "jpeg", "svg", "webp", "gif"].includes(e)) { if (/^(hrk-logo|vendor)/i.test(f.name)) skip(f, "your own footer logo — shown in the footnote only"); else R.images.push(f); }
         else skip(f, "not used by the app");
     }
     const imgs = R.images.slice(), take = re => { const i = imgs.findIndex(f => re.test(f.name)); return i >= 0 ? imgs.splice(i, 1)[0] : null; };
@@ -2006,7 +2006,7 @@ function licSig(code, ymd) { return h32(`${code}|${ymd}|${LICENSE_SALT}`, 0x1234
 function parseLicense(key) {
     key = String(key || "").trim().toUpperCase(); if (!key) return { ok: false, empty: true };
     const m = key.match(/^(?:EMS|CMS)-(DAY|EVENT|ANNUAL)-(\d{8})-([0-9A-F]{8})$/);
-    if (!m) return { ok: false, reason: "That doesn’t look like a license key (expected EMS-EVENT-YYYYMMDD-XXXXXXXX)." };
+    if (!m) return { ok: false, reason: "That doesn’t look like a license key (check that you pasted the whole key)." };
     if (licSig(m[1], m[2]) !== m[3]) return { ok: false, reason: `This key was not made for this copy of the app. Check it for typos, and make sure the generator shows Engine ID ${ENGINE_ID()} — a different ID means the generator and the app are different versions.` };
     const until = new Date(+m[2].slice(0, 4), +m[2].slice(4, 6) - 1, +m[2].slice(6, 8), 23, 59, 59);
     return { ok: true, plan: PLAN_CODES[m[1]], until, expired: new Date() > until };
@@ -2067,7 +2067,7 @@ function renderPlans() {
         <label class="ret-deal"><input type="checkbox" ${planReturning ? "checked" : ""} onchange="setReturning(this.checked)"><span>🤝 <b>Returning client? Get ${RETURNING_OFF}% off</b> any paid plan — tick this box, then press “Get”. We confirm your earlier booking before activating.</span></label>
         <div class="plan-grid">${["free", "day", "event"].map(id => planCard(id, cur)).join("")}</div>
         ${window.CLOUD_EVENT ? `<div class="lic-box"><b>☁️ Your plan is managed online</b><div class="hint" style="margin-top:6px;">No key is needed. The provider sets your plan for this event; it applies to every device at once. To upgrade or renew, use the buttons above or contact us.</div></div>` : ""}<div class="lic-box ${window.CLOUD_EVENT ? "hidden" : ""}"><b>🔑 Have a license key?</b>
-            <div class="row"><input type="text" id="licInput" placeholder="EMS-EVENT-20261231-XXXXXXXX" value="${esc(eventConfig.license || "")}" style="font-family:monospace;" onkeydown="if(event.key==='Enter')activateLicense()">
+            <div class="row"><input type="text" id="licInput" placeholder="Paste your license key" value="${esc(eventConfig.license || "")}" style="font-family:monospace;" onkeydown="if(event.key==='Enter')activateLicense()">
             <button class="btn btn-success" onclick="activateLicense()">Activate</button>${eventConfig.license ? '<button class="btn" onclick="removeLicense()">Remove</button>' : ""}</div>
             <div class="hint" id="licMsg" style="margin-top:6px;">${status}</div>
             <div class="hint" style="margin-top:4px;">Engine ID of this app: <b style="font-family:monospace;">${ENGINE_ID()}</b> <span style="color:#94a3b8;">(keys must come from a generator showing the same ID)</span></div></div>`;
@@ -2595,7 +2595,7 @@ window.cloudAcctClick = function () {
 
 /* ---------- owner console ---------- */
 const OC_PLANS = [["free", "Starter (free)"], ["day", "Event Day Pass"], ["event", "Event Pro"]];
-const OC_DAYS = { day: 1, event: 365 };
+const OC_DAYS = { day: 7, event: 30 };
 const ocDate = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const ocPlanOpts = sel => OC_PLANS.map(([v, n]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${n}</option>`).join("");
 const ocClients = s => [...new Set(String(s || "").toLowerCase().split(/[\s,;]+/).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
