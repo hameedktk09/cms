@@ -104,8 +104,8 @@ body {
 .btn-guest-main { flex: 1; border-radius: 7px 0 0 7px; background: var(--primary); color: #fff; border: none; font: 700 11.5px 'Inter', sans-serif; cursor: pointer; }
 .btn-guest-arrow { width: 100px; border-radius: 0 7px 7px 0; background: #14295f; color: #fff; border: none; border-left: 1px solid rgba(255,255,255,.2); font: 700 10.5px 'Inter', sans-serif; cursor: pointer; }
 .guest-grid { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; background: #f1f5f9; padding: 8px; border-radius: 9px; border: 1px solid #cbd5e1; }
-.btn-mini { padding: 7px 2px; font: 600 10px 'Inter', sans-serif; background: #fff; color: var(--primary); border: 1px solid #94a3b8; border-radius: 6px; cursor: pointer; }
-.btn-mini:hover { background: var(--primary); color: #fff; }
+.btn-mini { --c: var(--primary); padding: 7px 2px; font: 700 10px 'Inter', sans-serif; background: color-mix(in srgb, var(--c) 10%, #fff); color: var(--c); border: 1.5px solid var(--c); border-radius: 6px; cursor: pointer; }
+.btn-mini:hover { background: var(--c); color: #fff; }
 
 .main-content { flex: 1; display: grid; grid-template-columns: 1.4fr .6fr; gap: 14px; padding: 14px 22px; }
 .panel { background: #fff; padding: 16px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(15,23,42,.04); display: flex; flex-direction: column; }
@@ -615,14 +615,14 @@ body.public-mode .header-actions, body.public-mode .admin-only { display: none !
                         <button class="btn-guest-arrow" onclick="toggleGuestPanel()">▼ Quick Add</button>
                     </div>
                     <div id="guestPanel" class="guest-grid">
-                        <button class="btn-mini" onclick="quickAddGuest('VIP Guest','Guest')">VIP</button>
-                        <button class="btn-mini" onclick="quickAddGuest('Board Member','Guest')">Board/Gov</button>
-                        <button class="btn-mini" onclick="quickAddGuest('Executive Head','Guest')">Chancellor/Dir</button>
-                        <button class="btn-mini" onclick="quickAddGuest('Dean/HOD','Guest')">Dean/HOD</button>
-                        <button class="btn-mini" onclick="quickAddGuest('Faculty/Staff','Staff')">Staff</button>
-                        <button class="btn-mini" onclick="quickAddGuest('Student/Delegate','Student')">Student</button>
-                        <button class="btn-mini" onclick="quickAddGuest('Press/Media','Guest')">Media</button>
-                        <button class="btn-mini" onclick="customGuest()">+ Custom</button>
+                        <button class="btn-mini" style="--c:#b91c1c" title="Minister / invited Chief Guest" onclick="quickAddGuest('VIP Guest','Guest')">VIP</button>
+                        <button class="btn-mini" style="--c:#7c3aed" title="Board / Governor" onclick="quickAddGuest('Board Member','Guest')">Board/Gov</button>
+                        <button class="btn-mini" style="--c:#1d4ed8" title="Chancellor / Dean" onclick="quickAddGuest('Chancellor/Dean','Guest')">Chancellor/Dean</button>
+                        <button class="btn-mini" style="--c:#0e7490" title="Director / Head of Department" onclick="quickAddGuest('Director/HoD','Guest')">Director/HoD</button>
+                        <button class="btn-mini" style="--c:#d97706" title="Faculty / Staff" onclick="quickAddGuest('Faculty/Staff','Staff')">Staff</button>
+                        <button class="btn-mini" style="--c:#16a34a" title="Student / Delegate" onclick="quickAddGuest('Student/Delegate','Student')">Student</button>
+                        <button class="btn-mini" style="--c:#db2777" title="Press / Media" onclick="quickAddGuest('Press/Media','Guest')">Media</button>
+                        <button class="btn-mini" style="--c:#475569" title="Add a custom guest" onclick="customGuest()">+ Custom</button>
                     </div>
                 </div>
 
