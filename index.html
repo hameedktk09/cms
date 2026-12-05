@@ -18,10 +18,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<!-- Firebase (hosted multi-event mode; the app still works without it) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 
@@ -44,14 +40,15 @@
 body {
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%);
-    margin: 0; display: flex; justify-content: center; align-items: center;
+    margin: 0; display: flex; justify-content: center; align-items: stretch;
     min-height: 100vh; font-size: 13px; color: var(--ink); overflow-x: hidden;
 }
 
 /* Full-screen feel, slightly smaller than the monitor */
+#acctBtn, #ownerBtn { display: none !important; }
 .app-shell {
-    width: 94vw; height: 92vh; max-width: 1700px; background: #fff; border-radius: 14px;
-    box-shadow: 0 25px 60px rgba(0,0,0,.4); display: flex; flex-direction: column;
+    width: 100vw; height: 100vh; max-width: none; background: #fff; border-radius: 0;
+    box-shadow: none; display: flex; flex-direction: column;
     overflow: hidden; border-top: 5px solid var(--accent);
 }
 
@@ -1380,25 +1377,26 @@ function handleFileUpload(input) {
 /* a person is counted in EVERY category they belong to (e.g. an organiser who is also a speaker and pre-registered), so each bar matches its source ("9 rows read" = 9 organisers); Total Present still counts each person once */
 const inRole = (a, f) => (a.roles && a.roles.length ? a.roles : [a.role]).some(f);
 const CATS = [
-    { label: "Pre-Reg",   side: "Pre-Reg Total", test: a => inRole(a, r => r === "Participant"), color: "#10b981" },
-    { label: "On-Site",   side: "On-Site Reg",   test: a => inRole(a, r => /new/i.test(r)),     color: "#f72585" },
-    { label: "Guests",    side: "Guests",        test: a => inRole(a, r => r === "Guest"),      color: "#7209b7" },
-    { label: "Staff",     side: "Staff",         test: a => inRole(a, r => r === "Staff"),      color: "#f59e0b" },
+    { label: "Pre-Reg",   side: "Pre-Reg Total", test: a => inRole(a, r => r === "Participant"), color: "#16a34a" },
+    { label: "On-Site",   side: "On-Site Reg",   test: a => inRole(a, r => /new/i.test(r)),     color: "#14b8a6" },
+    { label: "Guests",    side: "Guests",        test: a => inRole(a, r => r === "Guest"),      color: "#8b5cf6" },
+    { label: "Staff",     side: "Staff",         test: a => inRole(a, r => r === "Staff"),      color: "#0891b2" },
     { label: "Students",  side: "Students",      test: a => inRole(a, r => r === "Student"),    color: "#0ea5e9" },
-    { label: "Speakers",  side: "Speakers",      test: a => inRole(a, r => r === "Speaker"),    color: "#1a3a82" },
-    { label: "Organisers",side: "Organisers",    test: a => inRole(a, r => r === "Organiser"),  color: "#64748b" }
+    { label: "Speakers",  side: "Speakers",      test: a => inRole(a, r => r === "Speaker"),    color: "#2563eb" },
+    { label: "Organisers",side: "Organisers",    test: a => inRole(a, r => r === "Organiser"),  color: "#4f46e5" }
 ];
 function initCharts() {
     if (typeof Chart === "undefined") return;
     const mk = (id, size) => new Chart($(id).getContext("2d"), {
         type: "bar",
         data: { labels: CATS.map(c => c.label), datasets: [
-            { label: "Present", backgroundColor: CATS.map(c => c.color), data: CATS.map(() => 0), borderRadius: 4 },
-            { label: "Pending", backgroundColor: "#ef4444", data: CATS.map(() => 0), borderRadius: 4 } ] },
+            { label: "Present", backgroundColor: CATS.map(c => c.color), data: CATS.map(() => 0), borderRadius: 4, stack: "s" },
+            { label: "Not yet present", backgroundColor: "#ef4444", data: CATS.map(() => 0), borderRadius: 4, stack: "s" } ] },
         plugins: [{ id: "barValues", afterDatasetsDraw(ch) { const x = ch.ctx; x.save(); x.font = `bold ${size + 1}px Inter, sans-serif`; x.textAlign = "center"; x.fillStyle = "#334155";
-            ch.data.datasets.forEach((d, i) => ch.getDatasetMeta(i).data.forEach((bar, j) => { if (d.data[j] > 0) x.fillText(d.data[j], bar.x, bar.y - 5); })); x.restore(); } }],
+            const top = {}; ch.data.datasets.forEach((d, i) => ch.getDatasetMeta(i).data.forEach((bar, j) => { const h = Math.abs(bar.base - bar.y); if (d.data[j] > 0) { top[j] = Math.min(top[j] == null ? 1e9 : top[j], bar.y); if (h >= size + 6) { x.fillStyle = "#fff"; x.fillText(d.data[j], bar.x, bar.y + h / 2 + size / 3); } } }));
+            x.fillStyle = "#334155"; CATS.forEach((c, j) => { const t = ch.data.datasets[0].data[j] + ch.data.datasets[1].data[j]; if (t > 0) x.fillText(t, ch.getDatasetMeta(0).data[j].x, top[j] - 5); }); x.restore(); } }],
         options: { maintainAspectRatio: false, layout: { padding: { top: 18 } }, plugins: { legend: { display: false } }, datasets: { bar: { categoryPercentage: .82, barPercentage: .92 } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false }, ticks: { font: { size, weight: "bold" } } } } }
+            scales: { y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, x: { stacked: true, grid: { display: false }, ticks: { font: { size, weight: "bold" } } } } }
     });
     myChart = mk("statChart", 10); fsChart = mk("fsStatChart", 13);
     tlChart = new Chart($("fsTimeline").getContext("2d"), { type: "line",
@@ -2501,7 +2499,6 @@ async function autoFindNearbyFiles() {
 }
 window.onload = async () => {
     await autoFindVendorLogo();
-    if (location.protocol !== "file:") { try { const res = await fetch("firebase-config.json", { cache: "no-store" }); if (res.ok && !/text\/html/i.test(res.headers.get("content-type") || "")) { const j = await res.json(); if (j && j.apiKey) Object.assign(FIREBASE_CONFIG, j.result && j.result.apiKey ? j.result : j); } } catch (_) {} }
     refreshFlowNote();
     if (PUBLIC) document.body.classList.add("public-mode");
     if (LIVE) document.body.classList.add("live-mode");
